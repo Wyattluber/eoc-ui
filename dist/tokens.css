@@ -1,0 +1,51 @@
+/* eoc-ui tokens for pages without Tailwind (plain HTML and CSS): the same colours, radius and type as
+ * theme.css, as custom properties plus a few base rules. Link it and style with var(--eoc-...).
+ */
+:root {
+  color-scheme: dark;
+  --eoc-bg: #0b0a14;
+  --eoc-panel: #14121f;
+  --eoc-bar: #13101c;
+  --eoc-line: #262238;
+  --eoc-line-strong: #393353;
+  --eoc-fg: #efedf7;
+  --eoc-fg-soft: #c2bdda;
+  --eoc-muted: #9c95c0;
+  --eoc-accent: #8b5cf6;
+  --eoc-accent-soft: #a78bfa;
+  --eoc-on-accent: #ffffff;
+  --eoc-action: #ffffff;
+  --eoc-on-action: #0b0a14;
+  --eoc-danger: #ef4444;
+  --eoc-success: #34d399;
+  --eoc-warning: #fbbf24;
+  --eoc-info: #38bdf8;
+  --eoc-radius: 0.75rem;
+  --eoc-font: "Instrument Sans Variable", system-ui, sans-serif;
+  --eoc-font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --eoc-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+html, body {
+  background-color: var(--eoc-bg);
+  color: var(--eoc-fg);
+}
+body {
+  margin: 0;
+  font-family: var(--eoc-font);
+  -webkit-font-smoothing: antialiased;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -20%, color-mix(in srgb, var(--eoc-accent) 8%, transparent), transparent),
+    radial-gradient(ellipse 60% 40% at 90% 110%, color-mix(in srgb, var(--eoc-accent) 4%, transparent), transparent);
+  background-attachment: fixed;
+}
+h1, h2, h3 {
+  font-family: var(--eoc-font-display);
+  letter-spacing: -0.02em;
+}
+a {
+  color: var(--eoc-accent-soft);
+}
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--eoc-accent) 50%, transparent);
+  outline-offset: 2px;
+}

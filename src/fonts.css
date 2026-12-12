@@ -1,0 +1,5 @@
+/* The type of every dashboard: Instrument Sans for text, Bricolage Grotesque for headings,
+   JetBrains Mono for keys and IDs. Separate from theme.css so a page can bring its own. */
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource-variable/bricolage-grotesque/opsz.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
