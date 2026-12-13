@@ -300,6 +300,58 @@ declare function ListTable<T>({ rows, columns, rowKey, loading, labels, emptyTex
     expanded?: (row: T) => ReactNode;
 }): React$1.JSX.Element;
 
+/**
+ * Cards of unequal height in columns, without the holes a grid leaves.
+ *
+ * A grid aligns rows: a short card next to a tall one leaves its column
+ * empty until the tall one ends, and the next row starts below both. Here
+ * the cards are dealt into the columns so that the columns end as close
+ * together as possible, and each column simply stacks. What difference is
+ * left goes to the last card of each shorter column, which grows down to
+ * the longest one: the columns end on one line, never ragged.
+ *
+ * A card wrapped in `<Wide>` spans every column, below everything before
+ * it; the cards after it are dealt again from there. That is the place for
+ * a card that reads better wide (a table, a list with numbers) and for the
+ * last card of a page.
+ *
+ * The deal is decided once the cards have a size, and again only when the
+ * set of cards or the column count changes, or when something resizes while
+ * nobody is working inside (a preview that finished loading, the window).
+ * A card that grows under the cursor (a toggle reveals rows) pushes its
+ * column down and never hops to the other one. The cards keep their place
+ * in the DOM: they are positioned, not re-parented, so their state survives.
+ *
+ * `className` carries the grid's own classes (gap, breakpoint); the number
+ * of columns and the gap are read from the computed grid, so Tailwind's
+ * breakpoints stay the one source. Before the first measurement, at one
+ * column, and on the server, it is exactly that grid.
+ */
+declare function Masonry({ children, className }: {
+    children: ReactNode;
+    className?: string;
+}): React$1.JSX.Element;
+/**
+ * Settings cards in rows: two side by side always share one height and
+ * keep their order. A card that grows while someone sets it up (a switch
+ * reveals rows) makes its row taller and never moves, which a Masonry
+ * deal cannot promise. Pages that only show things (usage, an overview)
+ * keep the Masonry.
+ *
+ * `<Wide>` spans the row, as in the Masonry. A card left alone at the end
+ * of a run (an odd count before a wide card or the end) spans the row too,
+ * so no row ends in a hole. `className` carries the grid's classes as for
+ * the Masonry; its `grid-cols-2` breakpoint is where a lone card widens.
+ */
+declare function CardRows({ children, className }: {
+    children: ReactNode;
+    className?: string;
+}): React$1.JSX.Element;
+/** Spans every column of the Masonry or the CardRows it is in. */
+declare function Wide({ children }: {
+    children: ReactNode;
+}): React$1.JSX.Element;
+
 declare function CopyButton({ value, label, copiedLabel }: {
     value: string;
     label?: string;
@@ -320,4 +372,4 @@ declare function ToneText({ tone, children, className }: {
     className?: string;
 }): React$1.JSX.Element;
 
-export { Alert, AlertDescription, AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogOverlay, AlertDialogPortal, AlertDialogTitle, AlertDialogTrigger, AlertTitle, AppShell, AreaNav, Badge, type BadgeProps, Brand, Button, type ButtonProps, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Checkbox, type Column, CopyButton, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, DialogTitle, DialogTrigger, type IconType, Input, LIST_TABLE_DE, LIST_TABLE_EN, Label, ListTable, type ListTableLabels, type NavArea, type NavItem, PageTabs, ProfileMenu, Progress, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectScrollDownButton, SelectScrollUpButton, SelectSeparator, SelectTrigger, SelectValue, Separator, type ServerPage, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetOverlay, SheetPortal, SheetTitle, SheetTrigger, type ShellLink, type ShellLinkProps, Skeleton, StatTile, StatusDot, StatusPill, Switch, TABLE_HEAD, TABLE_WRAP, TD, TH, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, type Tone, ToneText, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, TopBar, badgeVariants, buttonVariants, cn, downloadCsv, isActivePath, useClickOutside };
+export { Alert, AlertDescription, AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogOverlay, AlertDialogPortal, AlertDialogTitle, AlertDialogTrigger, AlertTitle, AppShell, AreaNav, Badge, type BadgeProps, Brand, Button, type ButtonProps, Card, CardContent, CardDescription, CardFooter, CardHeader, CardRows, CardTitle, Checkbox, type Column, CopyButton, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, DialogTitle, DialogTrigger, type IconType, Input, LIST_TABLE_DE, LIST_TABLE_EN, Label, ListTable, type ListTableLabels, Masonry, type NavArea, type NavItem, PageTabs, ProfileMenu, Progress, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectScrollDownButton, SelectScrollUpButton, SelectSeparator, SelectTrigger, SelectValue, Separator, type ServerPage, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetOverlay, SheetPortal, SheetTitle, SheetTrigger, type ShellLink, type ShellLinkProps, Skeleton, StatTile, StatusDot, StatusPill, Switch, TABLE_HEAD, TABLE_WRAP, TD, TH, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, type Tone, ToneText, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, TopBar, Wide, badgeVariants, buttonVariants, cn, downloadCsv, isActivePath, useClickOutside };

@@ -1325,12 +1325,201 @@ function ListTable({
   ] });
 }
 
-// src/bits.tsx
-import { useState as useState3 } from "react";
-import { jsx as jsx22, jsxs as jsxs7 } from "react/jsx-runtime";
-function CopyButton({ value, label = "Copy", copiedLabel = "Copied" }) {
-  const [copied, setCopied] = useState3(false);
+// src/card-layout.tsx
+import { Children, isValidElement, useLayoutEffect as useLayoutEffect3, useRef as useRef3, useState as useState3 } from "react";
+import { Fragment as Fragment3, jsx as jsx22 } from "react/jsx-runtime";
+function Masonry({ children, className = "gap-6 xl:grid-cols-2" }) {
+  const items = Children.toArray(children).filter(Boolean);
+  const wide = items.map((child) => isValidElement(child) && child.type === Wide);
+  const wideKey = wide.map((w) => w ? 1 : 0).join("");
+  const ref = useRef3(null);
+  const slots = useRef3([]);
+  const deal = useRef3(null);
+  const [layout, setLayout] = useState3(null);
+  useLayoutEffect3(() => {
+    const el = ref.current;
+    if (!el) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const style = getComputedStyle(el);
+      const columnCount = style.gridTemplateColumns.split(" ").filter(Boolean).length;
+      const gap = parseFloat(style.columnGap) || 0;
+      const nodes = slots.current.slice(0, items.length);
+      if (columnCount < 2 || nodes.some((n) => !n)) {
+        deal.current = null;
+        setLayout(null);
+        return;
+      }
+      const stretched = nodes.map((n) => n.style.minHeight);
+      for (const n of nodes) n.style.minHeight = "";
+      const heights = nodes.map((n) => n.offsetHeight);
+      nodes.forEach((n, i) => {
+        n.style.minHeight = stretched[i];
+      });
+      const width = (el.clientWidth - gap * (columnCount - 1)) / columnCount;
+      const key = `${columnCount}:${wideKey}`;
+      const busy = el.contains(document.activeElement);
+      if (!deal.current || deal.current.key !== key || !busy) {
+        deal.current = { key, cols: dealRuns(heights, wide, columnCount) };
+      }
+      const next = place(heights, wide, deal.current.cols, columnCount, gap);
+      setLayout((prev) => {
+        const candidate = { ...next, width, full: el.clientWidth, gap };
+        return prev && sameLayout(prev, candidate) ? prev : candidate;
+      });
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    const ro = new ResizeObserver(schedule);
+    ro.observe(el);
+    for (const n of slots.current) if (n) ro.observe(n);
+    measure();
+    return () => {
+      ro.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [items.length, wideKey]);
+  const positioned = layout !== null && layout.cols.length === items.length;
   return /* @__PURE__ */ jsx22(
+    "div",
+    {
+      ref,
+      className: `grid items-start ${className}`,
+      style: positioned ? { position: "relative", height: layout.height } : void 0,
+      children: items.map((child, i) => {
+        const isWide = wide[i];
+        const fill = positioned ? layout.fill[i] : 0;
+        return /* @__PURE__ */ jsx22(
+          "div",
+          {
+            ref: (n) => {
+              slots.current[i] = n;
+            },
+            className: `${isWide ? "col-span-full" : ""} ${positioned ? "flex flex-col *:grow" : ""}`,
+            style: positioned ? {
+              position: "absolute",
+              top: layout.tops[i],
+              left: isWide ? 0 : layout.cols[i] * (layout.width + layout.gap),
+              width: isWide ? layout.full : layout.width,
+              minHeight: fill > 0 ? fill : void 0
+            } : void 0,
+            children: child
+          },
+          child.key ?? i
+        );
+      })
+    }
+  );
+}
+var SPAN_TWO = {
+  "": "col-span-2",
+  sm: "sm:col-span-2",
+  md: "md:col-span-2",
+  lg: "lg:col-span-2",
+  xl: "xl:col-span-2",
+  "2xl": "2xl:col-span-2"
+};
+function CardRows({ children, className = "gap-6 xl:grid-cols-2" }) {
+  const items = Children.toArray(children).filter(Boolean);
+  const wide = items.map((child) => isValidElement(child) && child.type === Wide);
+  const twoAt = /(?:^|\s)(?:(\w+):)?grid-cols-2(?:\s|$)/.exec(className);
+  const spanTwo = twoAt ? SPAN_TWO[twoAt[1] ?? ""] ?? "" : "";
+  const alone = /* @__PURE__ */ new Set();
+  for (const run of runsOf(wide)) if (run.length % 2 === 1) alone.add(run.at(-1));
+  return /* @__PURE__ */ jsx22("div", { className: `grid items-stretch ${className}`, children: items.map((child, i) => /* @__PURE__ */ jsx22(
+    "div",
+    {
+      className: `${wide[i] ? "col-span-full" : alone.has(i) ? spanTwo : ""} flex min-w-0 flex-col *:grow`,
+      children: child
+    },
+    child.key ?? i
+  )) });
+}
+function Wide({ children }) {
+  return /* @__PURE__ */ jsx22(Fragment3, { children });
+}
+function runsOf(wide) {
+  const runs = [[]];
+  wide.forEach((w, i) => {
+    if (w) runs.push([]);
+    else runs.at(-1).push(i);
+  });
+  return runs.filter((r) => r.length > 0);
+}
+function dealRuns(heights, wide, columnCount) {
+  const cols = wide.map(() => -1);
+  for (const run of runsOf(wide)) {
+    const dealt = dealColumns(run.map((i) => heights[i]), columnCount);
+    run.forEach((i, j) => {
+      cols[i] = dealt[j];
+    });
+  }
+  return cols;
+}
+function place(heights, wide, cols, columnCount, gap) {
+  const tops = heights.map(() => 0);
+  const fill = heights.map(() => 0);
+  let y = 0;
+  let i = 0;
+  while (i < heights.length) {
+    if (wide[i]) {
+      tops[i] = y;
+      y += heights[i] + gap;
+      i += 1;
+      continue;
+    }
+    const bottoms = new Array(columnCount).fill(y);
+    const last = new Array(columnCount).fill(-1);
+    for (; i < heights.length && !wide[i]; i += 1) {
+      tops[i] = bottoms[cols[i]];
+      bottoms[cols[i]] += heights[i] + gap;
+      last[cols[i]] = i;
+    }
+    const end = Math.max(...bottoms);
+    for (const j of last) if (j >= 0 && tops[j] + heights[j] + gap < end) fill[j] = end - gap - tops[j];
+    y = end;
+  }
+  return { tops, cols, fill, height: Math.max(0, y - gap) };
+}
+function dealColumns(heights, columnCount) {
+  const n = heights.length;
+  if (columnCount === 2 && n <= 12) {
+    let best = [];
+    let bestMax = Infinity;
+    for (let mask = 0; mask < 1 << n; mask += 1) {
+      let a = 0;
+      let b = 0;
+      for (let i = 0; i < n; i += 1) {
+        if (mask & 1 << i) b += heights[i];
+        else a += heights[i];
+      }
+      const max = Math.max(a, b);
+      if (max < bestMax && !(mask & 1)) {
+        bestMax = max;
+        best = Array.from({ length: n }, (_, i) => mask & 1 << i ? 1 : 0);
+      }
+    }
+    return best;
+  }
+  const bottoms = new Array(columnCount).fill(0);
+  return heights.map((h) => {
+    const col = bottoms.indexOf(Math.min(...bottoms));
+    bottoms[col] += h;
+    return col;
+  });
+}
+function sameLayout(a, b) {
+  return a.width === b.width && a.full === b.full && a.gap === b.gap && a.height === b.height && a.tops.length === b.tops.length && a.tops.every((t, i) => t === b.tops[i] && a.cols[i] === b.cols[i] && a.fill[i] === b.fill[i]);
+}
+
+// src/bits.tsx
+import { useState as useState4 } from "react";
+import { jsx as jsx23, jsxs as jsxs7 } from "react/jsx-runtime";
+function CopyButton({ value, label = "Copy", copiedLabel = "Copied" }) {
+  const [copied, setCopied] = useState4(false);
+  return /* @__PURE__ */ jsx23(
     Button,
     {
       type: "button",
@@ -1357,13 +1546,13 @@ var TONE_TEXT = {
 };
 function StatTile({ label, value, note, tone = "muted", className }) {
   return /* @__PURE__ */ jsxs7("div", { className: cn("rounded-2xl border border-slate-800 bg-slate-900/70 px-4 py-3.5", className), children: [
-    /* @__PURE__ */ jsx22("div", { className: "text-xs font-medium text-muted-foreground", children: label }),
-    /* @__PURE__ */ jsx22("div", { className: cn("mt-1 font-display text-xl font-bold tracking-tight", TONE_TEXT[tone]), children: value }),
-    note && /* @__PURE__ */ jsx22("div", { className: "mt-0.5 text-xs text-muted-foreground", children: note })
+    /* @__PURE__ */ jsx23("div", { className: "text-xs font-medium text-muted-foreground", children: label }),
+    /* @__PURE__ */ jsx23("div", { className: cn("mt-1 font-display text-xl font-bold tracking-tight", TONE_TEXT[tone]), children: value }),
+    note && /* @__PURE__ */ jsx23("div", { className: "mt-0.5 text-xs text-muted-foreground", children: note })
   ] });
 }
 function ToneText({ tone = "muted", children, className }) {
-  return /* @__PURE__ */ jsx22("span", { className: cn("font-medium", tone === "muted" ? "text-slate-400" : TONE_TEXT[tone], className), children });
+  return /* @__PURE__ */ jsx23("span", { className: cn("font-medium", tone === "muted" ? "text-slate-400" : TONE_TEXT[tone], className), children });
 }
 export {
   Alert,
@@ -1390,6 +1579,7 @@ export {
   CardDescription,
   CardFooter,
   CardHeader,
+  CardRows,
   CardTitle,
   Checkbox,
   CopyButton,
@@ -1408,6 +1598,7 @@ export {
   LIST_TABLE_EN,
   Label,
   ListTable,
+  Masonry,
   PageTabs,
   ProfileMenu,
   Progress,
@@ -1460,6 +1651,7 @@ export {
   TooltipProvider,
   TooltipTrigger,
   TopBar,
+  Wide,
   badgeVariants,
   buttonVariants,
   cn,

@@ -19,6 +19,10 @@ React pieces:
   `TopBar`, `Brand`, `AreaNav`, `PageTabs`, `ProfileMenu`, `StatusPill`, `StatusDot`.
 - `ListTable`: search, sort by clicking a header, paging, CSV export, rows stack when the table is wider than its space.
   Texts come from `labels` (`LIST_TABLE_EN`, `LIST_TABLE_DE`).
+- `CardRows`, `Masonry`, `Wide`: cards side by side. In `CardRows` two cards in a row share one height and keep
+  their place, and a card left alone at the end spans the row (pages where things are set). In `Masonry` cards of
+  unequal height are dealt into columns that end on one line (pages that only show things). `Wide` spans the row
+  in both. The columns and the gap come from `className` (default `gap-6 xl:grid-cols-2`).
 - `StatTile`, `ToneText`, `CopyButton`.
 - The base components: `Button`, `Card`, `Badge`, `Input`, `Textarea`, `Label`, `Checkbox`, `Switch`, `Select`, `Tabs`,
   `Dialog`, `AlertDialog`, `Sheet`, `Tooltip`, `Table`, `Progress`, `Separator`, `Skeleton`, `Alert`, and `cn`.
