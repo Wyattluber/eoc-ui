@@ -246,6 +246,7 @@ type Column<T> = {
     text?: (row: T) => string | number | null | undefined;
     className?: string;
     align?: "right";
+    optional?: boolean;
 };
 type ServerPage = {
     page: number;
@@ -269,6 +270,7 @@ type ListTableLabels = {
     perPage: (n: number) => string;
     range: (first: number, last: number, total: number) => string;
     rowsPerPage: string;
+    sortBy?: string;
 };
 declare const LIST_TABLE_EN: ListTableLabels;
 declare const LIST_TABLE_DE: ListTableLabels;

@@ -20,6 +20,8 @@ export type Column<T> = {
   text?: (row: T) => string | number | null | undefined;
   className?: string;
   align?: "right";
+  // narrow screens list one field per line: an optional field with an empty value is left out there
+  optional?: boolean;
 };
 
 // pageSize = the limit sent to the API; onPageSize lets the user change it
@@ -42,6 +44,8 @@ export type ListTableLabels = {
   perPage: (n: number) => string;
   range: (first: number, last: number, total: number) => string;
   rowsPerPage: string;
+  // narrow screens: the label in front of the sort choice
+  sortBy?: string;
 };
 
 export const LIST_TABLE_EN: ListTableLabels = {
@@ -54,6 +58,7 @@ export const LIST_TABLE_EN: ListTableLabels = {
   perPage: (n) => `${n} per page`,
   range: (first, last, total) => `${first}-${last} of ${total}`,
   rowsPerPage: "Rows per page",
+  sortBy: "Sort by",
 };
 
 export const LIST_TABLE_DE: ListTableLabels = {
@@ -66,6 +71,7 @@ export const LIST_TABLE_DE: ListTableLabels = {
   perPage: (n) => `${n} pro Seite`,
   range: (first, last, total) => `${first} bis ${last} von ${total}`,
   rowsPerPage: "Zeilen pro Seite",
+  sortBy: "Sortieren nach",
 };
 
 function plain<T>(c: Column<T>, r: T): string {
@@ -242,14 +248,25 @@ export function ListTable<T>({
       <div ref={wrapRef} className={TABLE_WRAP}>
         {stacked ? (
           <div className="text-sm">
-            {!server && columns.some((c) => c.sort) && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-muted/40 px-3 py-2 text-xs uppercase text-muted-foreground">
-                {columns.filter((c) => c.sort).map((c) => (
-                  <button key={c.key} type="button" className="inline-flex items-center gap-1 uppercase hover:text-foreground" onClick={() => clickSort(c)}>
-                    {c.head}
-                    {sort?.key === c.key && (sort.dir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />)}
+            {/* one quiet line instead of a wrapped header row; pointless for a single entry */}
+            {!server && shown.length > 1 && columns.some((c) => c.sort) && (
+              <div className="flex items-center gap-2 border-b border-border/40 px-3 py-2 text-xs text-muted-foreground">
+                <label className="flex min-w-0 flex-1 items-center gap-2">
+                  <span className="shrink-0">{labels.sortBy ?? "Sort by"}</span>
+                  <select
+                    className="min-w-0 flex-1 truncate rounded-md border border-border/60 bg-transparent px-2 py-1 text-xs text-foreground"
+                    value={sort?.key ?? ""}
+                    onChange={(e) => setSort({ key: e.target.value, dir: sort?.dir ?? "desc" })}
+                  >
+                    {!sort && <option value="" />}
+                    {columns.filter((c) => c.sort).map((c) => <option key={c.key} value={c.key} className="bg-background">{c.head || c.key}</option>)}
+                  </select>
+                </label>
+                {sort && (
+                  <button type="button" className="shrink-0 rounded-md border border-border/60 p-1.5 text-foreground" onClick={() => setSort({ key: sort.key, dir: sort.dir === "asc" ? "desc" : "asc" })} aria-label={sort.dir}>
+                    {sort.dir === "asc" ? <ArrowUp className="h-3.5 w-3.5" /> : <ArrowDown className="h-3.5 w-3.5" />}
                   </button>
-                ))}
+                )}
               </div>
             )}
             {loading ? (
@@ -267,14 +284,20 @@ export function ListTable<T>({
                       onClick={onRowClick ? () => onRowClick(r) : undefined}
                     >
                       {lead && <div className={`font-medium ${lead.className ?? ""}`}>{lead.cell(r)}</div>}
-                      <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-x-4 gap-y-2.5">
-                        {rest.map((c) => (
-                          <div key={c.key} className="min-w-0">
-                            {c.head && <div className="text-[11px] uppercase text-muted-foreground">{c.head}</div>}
-                            <div className={c.className ?? ""}>{c.cell(r)}</div>
+                      {/* one line per field, name left and value right; a field known to be empty is left out */}
+                      <dl className="mt-1.5 space-y-1">
+                        {rest.filter((c) => c.head && !(c.optional && plain(c, r) === "")).map((c) => (
+                          <div key={c.key} className="flex items-baseline justify-between gap-4">
+                            <dt className="shrink-0 text-xs text-muted-foreground">{c.head}</dt>
+                            <dd className={`min-w-0 break-words text-right ${c.className ?? ""}`}>{c.cell(r)}</dd>
                           </div>
                         ))}
-                      </div>
+                      </dl>
+                      {/* columns without a name hold the row's buttons */}
+                      {rest.filter((c) => !c.head).map((c) => {
+                        const cell = c.cell(r);
+                        return cell ? <div key={c.key} className="mt-2.5 flex flex-wrap gap-1.5" onClick={(e) => e.stopPropagation()}>{cell}</div> : null;
+                      })}
                     </div>
                     {extra && <div className="bg-muted/20 px-4 py-3 text-xs">{extra}</div>}
                   </Fragment>

@@ -1084,7 +1084,8 @@ var LIST_TABLE_EN = {
   next: "Next",
   perPage: (n) => `${n} per page`,
   range: (first, last, total) => `${first}-${last} of ${total}`,
-  rowsPerPage: "Rows per page"
+  rowsPerPage: "Rows per page",
+  sortBy: "Sort by"
 };
 var LIST_TABLE_DE = {
   empty: "Nichts vorhanden.",
@@ -1095,7 +1096,8 @@ var LIST_TABLE_DE = {
   next: "Weiter",
   perPage: (n) => `${n} pro Seite`,
   range: (first, last, total) => `${first} bis ${last} von ${total}`,
-  rowsPerPage: "Zeilen pro Seite"
+  rowsPerPage: "Zeilen pro Seite",
+  sortBy: "Sortieren nach"
 };
 function plain(c, r) {
   const v = c.text ? c.text(r) : c.sort ? c.sort(r) : null;
@@ -1231,10 +1233,24 @@ function ListTable({
       ] }) : null
     ] }),
     /* @__PURE__ */ jsx21("div", { ref: wrapRef, className: TABLE_WRAP, children: stacked ? /* @__PURE__ */ jsxs6("div", { className: "text-sm", children: [
-      !server && columns.some((c) => c.sort) && /* @__PURE__ */ jsx21("div", { className: "flex flex-wrap items-center gap-x-3 gap-y-1 bg-muted/40 px-3 py-2 text-xs uppercase text-muted-foreground", children: columns.filter((c) => c.sort).map((c) => /* @__PURE__ */ jsxs6("button", { type: "button", className: "inline-flex items-center gap-1 uppercase hover:text-foreground", onClick: () => clickSort(c), children: [
-        c.head,
-        sort?.key === c.key && (sort.dir === "asc" ? /* @__PURE__ */ jsx21(ArrowUp, { className: "h-3 w-3" }) : /* @__PURE__ */ jsx21(ArrowDown, { className: "h-3 w-3" }))
-      ] }, c.key)) }),
+      !server && shown.length > 1 && columns.some((c) => c.sort) && /* @__PURE__ */ jsxs6("div", { className: "flex items-center gap-2 border-b border-border/40 px-3 py-2 text-xs text-muted-foreground", children: [
+        /* @__PURE__ */ jsxs6("label", { className: "flex min-w-0 flex-1 items-center gap-2", children: [
+          /* @__PURE__ */ jsx21("span", { className: "shrink-0", children: labels.sortBy ?? "Sort by" }),
+          /* @__PURE__ */ jsxs6(
+            "select",
+            {
+              className: "min-w-0 flex-1 truncate rounded-md border border-border/60 bg-transparent px-2 py-1 text-xs text-foreground",
+              value: sort?.key ?? "",
+              onChange: (e) => setSort({ key: e.target.value, dir: sort?.dir ?? "desc" }),
+              children: [
+                !sort && /* @__PURE__ */ jsx21("option", { value: "" }),
+                columns.filter((c) => c.sort).map((c) => /* @__PURE__ */ jsx21("option", { value: c.key, className: "bg-background", children: c.head || c.key }, c.key))
+              ]
+            }
+          )
+        ] }),
+        sort && /* @__PURE__ */ jsx21("button", { type: "button", className: "shrink-0 rounded-md border border-border/60 p-1.5 text-foreground", onClick: () => setSort({ key: sort.key, dir: sort.dir === "asc" ? "desc" : "asc" }), "aria-label": sort.dir, children: sort.dir === "asc" ? /* @__PURE__ */ jsx21(ArrowUp, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ jsx21(ArrowDown, { className: "h-3.5 w-3.5" }) })
+      ] }),
       loading ? /* @__PURE__ */ jsx21("div", { className: "px-3 py-3", children: /* @__PURE__ */ jsx21(Skeleton, { className: "h-16 w-full" }) }) : shown.length === 0 ? /* @__PURE__ */ jsx21("div", { className: "py-8 text-center text-sm text-muted-foreground", children: q || controlled && query ? labels.noMatch : emptyText }) : shown.map((r, i) => {
         const extra = expanded?.(r);
         const [lead, ...rest] = columns;
@@ -1246,10 +1262,14 @@ function ListTable({
               onClick: onRowClick ? () => onRowClick(r) : void 0,
               children: [
                 lead && /* @__PURE__ */ jsx21("div", { className: `font-medium ${lead.className ?? ""}`, children: lead.cell(r) }),
-                /* @__PURE__ */ jsx21("div", { className: "mt-2 grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-x-4 gap-y-2.5", children: rest.map((c) => /* @__PURE__ */ jsxs6("div", { className: "min-w-0", children: [
-                  c.head && /* @__PURE__ */ jsx21("div", { className: "text-[11px] uppercase text-muted-foreground", children: c.head }),
-                  /* @__PURE__ */ jsx21("div", { className: c.className ?? "", children: c.cell(r) })
-                ] }, c.key)) })
+                /* @__PURE__ */ jsx21("dl", { className: "mt-1.5 space-y-1", children: rest.filter((c) => c.head && !(c.optional && plain(c, r) === "")).map((c) => /* @__PURE__ */ jsxs6("div", { className: "flex items-baseline justify-between gap-4", children: [
+                  /* @__PURE__ */ jsx21("dt", { className: "shrink-0 text-xs text-muted-foreground", children: c.head }),
+                  /* @__PURE__ */ jsx21("dd", { className: `min-w-0 break-words text-right ${c.className ?? ""}`, children: c.cell(r) })
+                ] }, c.key)) }),
+                rest.filter((c) => !c.head).map((c) => {
+                  const cell = c.cell(r);
+                  return cell ? /* @__PURE__ */ jsx21("div", { className: "mt-2.5 flex flex-wrap gap-1.5", onClick: (e) => e.stopPropagation(), children: cell }, c.key) : null;
+                })
               ]
             }
           ),
