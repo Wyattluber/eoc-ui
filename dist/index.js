@@ -976,7 +976,7 @@ function PageTabs({ items, pathname }) {
   const Link = useContext(LinkContext);
   const refs = useRef(/* @__PURE__ */ new Map());
   const wrapRef = useRef(null);
-  const active = items.find((i) => isActivePath(pathname, i.to))?.to ?? null;
+  const active = items.filter((i) => isActivePath(pathname, i.to)).sort((a, b) => b.to.length - a.to.length)[0]?.to ?? null;
   const { rect: bar, measure } = useIndicator(refs, active, items.length);
   const [ghost, setGhost] = useState(null);
   useLayoutEffect(() => {

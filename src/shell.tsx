@@ -292,7 +292,8 @@ export function PageTabs({ items, pathname }: { items: NavItem[]; pathname: stri
   const Link = useContext(LinkContext);
   const refs = useRef(new Map<string, HTMLElement>());
   const wrapRef = useRef<HTMLDivElement>(null);
-  const active = items.find((i) => isActivePath(pathname, i.to))?.to ?? null;
+  // the longest match wins: on "/zugang/personen" the tab "/zugang" matches too, but only as a prefix
+  const active = items.filter((i) => isActivePath(pathname, i.to)).sort((a, b) => b.to.length - a.to.length)[0]?.to ?? null;
   const { rect: bar, measure } = useIndicator(refs, active, items.length);
   const [ghost, setGhost] = useState<IndicatorRect | null>(null);
 
