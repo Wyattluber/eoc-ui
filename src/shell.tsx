@@ -7,7 +7,9 @@ import { cn } from "./lib/cn";
 
 export type IconType = ComponentType<{ size?: number | string; className?: string }>;
 export type NavItem = { to: string; label: string; icon?: IconType };
-export type NavArea = { area: string; icon: IconType; items: NavItem[] };
+/** `count` shows a small number next to the name, `accent` tints the icon, `divider` draws a line before the area. */
+export type NavArea = { area: string; icon: IconType; items: NavItem[]; count?: number; accent?: boolean; divider?: boolean };
+export type ProfileItem = { to: string; label: string; icon?: IconType };
 
 export type ShellLinkProps = {
   to: string;
@@ -69,8 +71,9 @@ export function useClickOutside(open: boolean, onClose: () => void) {
   return ref;
 }
 
-/** The mark in the bar: logo or a letter, the name (its second part in the accent), an optional label. */
-export function Brand({ name, accent, badge, logoUrl, to = "/" }: { name: string; accent?: string; badge?: string; logoUrl?: string; to?: string }) {
+/** The mark in the bar: logo or a letter, the name (its second part in the accent), then either `badge` (a small pill)
+ *  or `label` (the tool's own name after a thin line; on a phone it stands in place of the name). */
+export function Brand({ name, accent, badge, label, logoUrl, to = "/" }: { name: string; accent?: string; badge?: string; label?: string; logoUrl?: string; to?: string }) {
   const Link = useContext(LinkContext);
   return (
     <Link to={to} className="flex shrink-0 items-center gap-2.5" aria-label={name + (accent ?? "")}>
@@ -81,10 +84,15 @@ export function Brand({ name, accent, badge, logoUrl, to = "/" }: { name: string
           {name[0]?.toUpperCase()}
         </span>
       )}
-      <span className="font-display text-lg font-bold tracking-tight">
+      <span className={cn("font-display text-lg font-bold tracking-tight", label && "hidden sm:inline")}>
         {name}
         {accent && <span className="text-violet-400">{accent}</span>}
       </span>
+      {label && (
+        <span className="flex items-center gap-2.5 font-display text-[15px] font-bold tracking-tight text-slate-400 sm:before:h-[18px] sm:before:w-px sm:before:bg-slate-700 sm:before:content-['']">
+          {label}
+        </span>
+      )}
       {badge && (
         <span className="hidden rounded-full border border-slate-700 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wider text-slate-400 md:inline">
           {badge}
@@ -94,8 +102,10 @@ export function Brand({ name, accent, badge, logoUrl, to = "/" }: { name: string
   );
 }
 
-/** The signed-in person: avatar and name, opening role and sign out. */
-export function ProfileMenu({ name, role, avatarUrl, onLogout, signOutLabel = "Sign out" }: { name: string; role?: string; avatarUrl?: string; onLogout?: () => void; signOutLabel?: string }) {
+/** The signed-in person: avatar and name, opening role and sign out. 44 px high: in the 60 px bar that leaves
+ *  the same 7 px above, below and to the right. */
+export function ProfileMenu({ name, role, avatarUrl, items, onLogout, signOutLabel = "Sign out" }: { name: string; role?: string; avatarUrl?: string; items?: ProfileItem[]; onLogout?: () => void; signOutLabel?: string }) {
+  const Link = useContext(LinkContext);
   const [open, setOpen] = useState(false);
   const ref = useClickOutside(open, () => setOpen(false));
   return (
@@ -106,12 +116,12 @@ export function ProfileMenu({ name, role, avatarUrl, onLogout, signOutLabel = "S
         aria-haspopup="menu"
         aria-expanded={open}
         title={name}
-        className="flex min-w-0 items-center gap-2 rounded-full border border-slate-800 bg-slate-900/70 py-1.5 pl-1.5 pr-3 text-sm text-slate-300 transition-colors hover:border-slate-700 hover:text-slate-100"
+        className="flex min-w-0 items-center gap-2 rounded-full border border-slate-800 bg-slate-900/70 py-[7px] pl-[7px] pr-3.5 text-sm font-medium text-slate-300 transition-colors hover:border-slate-700 hover:text-slate-100"
       >
         {avatarUrl ? (
-          <img src={avatarUrl} alt="" className="h-6 w-6 shrink-0 rounded-full" />
+          <img src={avatarUrl} alt="" className="h-7 w-7 shrink-0 rounded-full" />
         ) : (
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-600/20 text-xs font-bold text-violet-300">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-600/20 text-xs font-bold text-violet-300">
             {name[0]?.toUpperCase()}
           </span>
         )}
@@ -125,6 +135,16 @@ export function ProfileMenu({ name, role, avatarUrl, onLogout, signOutLabel = "S
             <p className="truncate text-sm font-medium text-slate-100">{name}</p>
             {role && <p className="text-xs capitalize text-slate-500">{role}</p>}
           </div>
+          {items && items.length > 0 && (
+            <div className="border-t border-slate-800 py-1" onClick={() => setOpen(false)}>
+              {items.map((item) => (
+                <Link key={item.to} to={item.to} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-slate-300 transition-colors hover:bg-slate-800 hover:text-slate-100">
+                  {item.icon && <item.icon size={15} className="shrink-0" />}
+                  <span>{item.label}</span>
+                </Link>
+              ))}
+            </div>
+          )}
           {onLogout && (
             <button
               type="button"
@@ -179,7 +199,7 @@ export function TopBar({ children }: { children: ReactNode }) {
     <header className="px-4 pt-5 sm:px-6">
       <div className="relative mx-auto max-w-7xl">
         <span aria-hidden className="absolute -bottom-3 left-10 h-3.5 w-5 bg-sidebar-border [clip-path:polygon(0_0,100%_0,0_100%)]" />
-        <nav className="relative flex h-[60px] items-center gap-3 rounded-[20px] border border-sidebar-border bg-sidebar pl-4 pr-2 sm:pl-5">
+        <nav className="relative flex h-[60px] items-center gap-3 rounded-[20px] border border-sidebar-border bg-sidebar pl-4 pr-[7px] sm:pl-5">
           {children}
         </nav>
         <span aria-hidden className="absolute -bottom-2.5 left-[41px] h-3 w-[17px] bg-sidebar [clip-path:polygon(0_0,100%_0,0_100%)]" />
@@ -233,8 +253,9 @@ export function AreaNav({ areas, active, pathname, menuLabel = "Menu", countLabe
                     a.area === active?.area ? "bg-white/10 text-slate-100" : "text-slate-400 hover:bg-white/5 hover:text-slate-100",
                   )}
                 >
-                  <Icon size={16} />
+                  <Icon size={16} className={a.accent ? "text-violet-400" : undefined} />
                   {a.area}
+                  {a.count ? <span className="ml-auto font-mono text-[11px] text-violet-300">{a.count}</span> : null}
                 </Link>
               );
             })}
@@ -262,7 +283,7 @@ export function AreaNav({ areas, active, pathname, menuLabel = "Menu", countLabe
             // the span is what gets measured, so any link component works
             <span
               key={a.area}
-              className="relative z-10 flex flex-none"
+              className={cn("relative z-10 flex flex-none", a.divider && "ml-2 before:absolute before:inset-y-1.5 before:-left-1.5 before:w-px before:bg-slate-700")}
               ref={(el) => {
                 if (el) refs.current.set(a.area, el);
                 else refs.current.delete(a.area);
@@ -276,8 +297,11 @@ export function AreaNav({ areas, active, pathname, menuLabel = "Menu", countLabe
                   a.area === active?.area ? "text-slate-950" : "text-slate-400 hover:text-slate-100",
                 )}
               >
-                <Icon size={15} />
+                <Icon size={15} className={a.accent && a.area !== active?.area ? "text-violet-400" : undefined} />
                 {a.area}
+                {a.count ? (
+                  <span className={cn("rounded-full px-1.5 py-0.5 font-mono text-[11px] leading-none", a.area === active?.area ? "bg-slate-950/10 text-slate-950" : "bg-violet-500/20 text-violet-300")}>{a.count}</span>
+                ) : null}
               </Link>
             </span>
           );

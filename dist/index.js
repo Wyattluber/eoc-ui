@@ -786,18 +786,20 @@ function useClickOutside(open, onClose) {
   }, [open, onClose]);
   return ref;
 }
-function Brand({ name, accent, badge, logoUrl, to = "/" }) {
+function Brand({ name, accent, badge, label, logoUrl, to = "/" }) {
   const Link = useContext(LinkContext);
   return /* @__PURE__ */ jsxs5(Link, { to, className: "flex shrink-0 items-center gap-2.5", "aria-label": name + (accent ?? ""), children: [
     logoUrl ? /* @__PURE__ */ jsx20("img", { src: logoUrl, alt: "", className: "h-7 w-7 rounded-lg object-contain" }) : /* @__PURE__ */ jsx20("span", { className: "grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-violet-400 to-violet-700 font-display text-sm font-bold text-white", children: name[0]?.toUpperCase() }),
-    /* @__PURE__ */ jsxs5("span", { className: "font-display text-lg font-bold tracking-tight", children: [
+    /* @__PURE__ */ jsxs5("span", { className: cn("font-display text-lg font-bold tracking-tight", label && "hidden sm:inline"), children: [
       name,
       accent && /* @__PURE__ */ jsx20("span", { className: "text-violet-400", children: accent })
     ] }),
+    label && /* @__PURE__ */ jsx20("span", { className: "flex items-center gap-2.5 font-display text-[15px] font-bold tracking-tight text-slate-400 sm:before:h-[18px] sm:before:w-px sm:before:bg-slate-700 sm:before:content-['']", children: label }),
     badge && /* @__PURE__ */ jsx20("span", { className: "hidden rounded-full border border-slate-700 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wider text-slate-400 md:inline", children: badge })
   ] });
 }
-function ProfileMenu({ name, role, avatarUrl, onLogout, signOutLabel = "Sign out" }) {
+function ProfileMenu({ name, role, avatarUrl, items, onLogout, signOutLabel = "Sign out" }) {
+  const Link = useContext(LinkContext);
   const [open, setOpen] = useState(false);
   const ref = useClickOutside(open, () => setOpen(false));
   return /* @__PURE__ */ jsxs5("div", { ref, className: "relative shrink-0", children: [
@@ -809,9 +811,9 @@ function ProfileMenu({ name, role, avatarUrl, onLogout, signOutLabel = "Sign out
         "aria-haspopup": "menu",
         "aria-expanded": open,
         title: name,
-        className: "flex min-w-0 items-center gap-2 rounded-full border border-slate-800 bg-slate-900/70 py-1.5 pl-1.5 pr-3 text-sm text-slate-300 transition-colors hover:border-slate-700 hover:text-slate-100",
+        className: "flex min-w-0 items-center gap-2 rounded-full border border-slate-800 bg-slate-900/70 py-[7px] pl-[7px] pr-3.5 text-sm font-medium text-slate-300 transition-colors hover:border-slate-700 hover:text-slate-100",
         children: [
-          avatarUrl ? /* @__PURE__ */ jsx20("img", { src: avatarUrl, alt: "", className: "h-6 w-6 shrink-0 rounded-full" }) : /* @__PURE__ */ jsx20("span", { className: "flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-600/20 text-xs font-bold text-violet-300", children: name[0]?.toUpperCase() }),
+          avatarUrl ? /* @__PURE__ */ jsx20("img", { src: avatarUrl, alt: "", className: "h-7 w-7 shrink-0 rounded-full" }) : /* @__PURE__ */ jsx20("span", { className: "flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-600/20 text-xs font-bold text-violet-300", children: name[0]?.toUpperCase() }),
           /* @__PURE__ */ jsx20("span", { className: "hidden max-w-[10rem] truncate sm:inline", children: name }),
           /* @__PURE__ */ jsx20(ChevronDown2, { size: 14, className: cn("shrink-0 text-slate-400 transition-transform", open && "rotate-180") })
         ]
@@ -822,6 +824,10 @@ function ProfileMenu({ name, role, avatarUrl, onLogout, signOutLabel = "Sign out
         /* @__PURE__ */ jsx20("p", { className: "truncate text-sm font-medium text-slate-100", children: name }),
         role && /* @__PURE__ */ jsx20("p", { className: "text-xs capitalize text-slate-500", children: role })
       ] }),
+      items && items.length > 0 && /* @__PURE__ */ jsx20("div", { className: "border-t border-slate-800 py-1", onClick: () => setOpen(false), children: items.map((item) => /* @__PURE__ */ jsxs5(Link, { to: item.to, className: "flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-slate-300 transition-colors hover:bg-slate-800 hover:text-slate-100", children: [
+        item.icon && /* @__PURE__ */ jsx20(item.icon, { size: 15, className: "shrink-0" }),
+        /* @__PURE__ */ jsx20("span", { children: item.label })
+      ] }, item.to)) }),
       onLogout && /* @__PURE__ */ jsxs5(
         "button",
         {
@@ -862,7 +868,7 @@ function StatusPill({ tone = "muted", pulse, title, children, className }) {
 function TopBar({ children }) {
   return /* @__PURE__ */ jsx20("header", { className: "px-4 pt-5 sm:px-6", children: /* @__PURE__ */ jsxs5("div", { className: "relative mx-auto max-w-7xl", children: [
     /* @__PURE__ */ jsx20("span", { "aria-hidden": true, className: "absolute -bottom-3 left-10 h-3.5 w-5 bg-sidebar-border [clip-path:polygon(0_0,100%_0,0_100%)]" }),
-    /* @__PURE__ */ jsx20("nav", { className: "relative flex h-[60px] items-center gap-3 rounded-[20px] border border-sidebar-border bg-sidebar pl-4 pr-2 sm:pl-5", children }),
+    /* @__PURE__ */ jsx20("nav", { className: "relative flex h-[60px] items-center gap-3 rounded-[20px] border border-sidebar-border bg-sidebar pl-4 pr-[7px] sm:pl-5", children }),
     /* @__PURE__ */ jsx20("span", { "aria-hidden": true, className: "absolute -bottom-2.5 left-[41px] h-3 w-[17px] bg-sidebar [clip-path:polygon(0_0,100%_0,0_100%)]" })
   ] }) });
 }
@@ -907,8 +913,9 @@ function AreaNav({ areas, active, pathname, menuLabel = "Menu", countLabel = (n)
               a.area === active?.area ? "bg-white/10 text-slate-100" : "text-slate-400 hover:bg-white/5 hover:text-slate-100"
             ),
             children: [
-              /* @__PURE__ */ jsx20(Icon2, { size: 16 }),
-              a.area
+              /* @__PURE__ */ jsx20(Icon2, { size: 16, className: a.accent ? "text-violet-400" : void 0 }),
+              a.area,
+              a.count ? /* @__PURE__ */ jsx20("span", { className: "ml-auto font-mono text-[11px] text-violet-300", children: a.count }) : null
             ]
           },
           a.area
@@ -942,7 +949,7 @@ function AreaNav({ areas, active, pathname, menuLabel = "Menu", countLabel = (n)
               /* @__PURE__ */ jsx20(
                 "span",
                 {
-                  className: "relative z-10 flex flex-none",
+                  className: cn("relative z-10 flex flex-none", a.divider && "ml-2 before:absolute before:inset-y-1.5 before:-left-1.5 before:w-px before:bg-slate-700"),
                   ref: (el) => {
                     if (el) refs.current.set(a.area, el);
                     else refs.current.delete(a.area);
@@ -957,8 +964,9 @@ function AreaNav({ areas, active, pathname, menuLabel = "Menu", countLabel = (n)
                         a.area === active?.area ? "text-slate-950" : "text-slate-400 hover:text-slate-100"
                       ),
                       children: [
-                        /* @__PURE__ */ jsx20(Icon2, { size: 15 }),
-                        a.area
+                        /* @__PURE__ */ jsx20(Icon2, { size: 15, className: a.accent && a.area !== active?.area ? "text-violet-400" : void 0 }),
+                        a.area,
+                        a.count ? /* @__PURE__ */ jsx20("span", { className: cn("rounded-full px-1.5 py-0.5 font-mono text-[11px] leading-none", a.area === active?.area ? "bg-slate-950/10 text-slate-950" : "bg-violet-500/20 text-violet-300"), children: a.count }) : null
                       ]
                     }
                   )

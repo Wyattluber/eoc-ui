@@ -158,10 +158,19 @@ type NavItem = {
     label: string;
     icon?: IconType;
 };
+/** `count` shows a small number next to the name, `accent` tints the icon, `divider` draws a line before the area. */
 type NavArea = {
     area: string;
     icon: IconType;
     items: NavItem[];
+    count?: number;
+    accent?: boolean;
+    divider?: boolean;
+};
+type ProfileItem = {
+    to: string;
+    label: string;
+    icon?: IconType;
 };
 type ShellLinkProps = {
     to: string;
@@ -175,19 +184,23 @@ type ShellLink = ComponentType<ShellLinkProps>;
 /** True when `to` is the page shown at `pathname` ("/" only matches itself). */
 declare const isActivePath: (pathname: string, to: string) => boolean;
 declare function useClickOutside(open: boolean, onClose: () => void): React$1.RefObject<HTMLDivElement | null>;
-/** The mark in the bar: logo or a letter, the name (its second part in the accent), an optional label. */
-declare function Brand({ name, accent, badge, logoUrl, to }: {
+/** The mark in the bar: logo or a letter, the name (its second part in the accent), then either `badge` (a small pill)
+ *  or `label` (the tool's own name after a thin line; on a phone it stands in place of the name). */
+declare function Brand({ name, accent, badge, label, logoUrl, to }: {
     name: string;
     accent?: string;
     badge?: string;
+    label?: string;
     logoUrl?: string;
     to?: string;
 }): React$1.JSX.Element;
-/** The signed-in person: avatar and name, opening role and sign out. */
-declare function ProfileMenu({ name, role, avatarUrl, onLogout, signOutLabel }: {
+/** The signed-in person: avatar and name, opening role and sign out. 44 px high: in the 60 px bar that leaves
+ *  the same 7 px above, below and to the right. */
+declare function ProfileMenu({ name, role, avatarUrl, items, onLogout, signOutLabel }: {
     name: string;
     role?: string;
     avatarUrl?: string;
+    items?: ProfileItem[];
     onLogout?: () => void;
     signOutLabel?: string;
 }): React$1.JSX.Element;
@@ -372,4 +385,4 @@ declare function ToneText({ tone, children, className }: {
     className?: string;
 }): React$1.JSX.Element;
 
-export { Alert, AlertDescription, AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogOverlay, AlertDialogPortal, AlertDialogTitle, AlertDialogTrigger, AlertTitle, AppShell, AreaNav, Badge, type BadgeProps, Brand, Button, type ButtonProps, Card, CardContent, CardDescription, CardFooter, CardHeader, CardRows, CardTitle, Checkbox, type Column, CopyButton, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, DialogTitle, DialogTrigger, type IconType, Input, LIST_TABLE_DE, LIST_TABLE_EN, Label, ListTable, type ListTableLabels, Masonry, type NavArea, type NavItem, PageTabs, ProfileMenu, Progress, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectScrollDownButton, SelectScrollUpButton, SelectSeparator, SelectTrigger, SelectValue, Separator, type ServerPage, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetOverlay, SheetPortal, SheetTitle, SheetTrigger, type ShellLink, type ShellLinkProps, Skeleton, StatTile, StatusDot, StatusPill, Switch, TABLE_HEAD, TABLE_WRAP, TD, TH, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, type Tone, ToneText, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, TopBar, Wide, badgeVariants, buttonVariants, cn, downloadCsv, isActivePath, useClickOutside };
+export { Alert, AlertDescription, AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogOverlay, AlertDialogPortal, AlertDialogTitle, AlertDialogTrigger, AlertTitle, AppShell, AreaNav, Badge, type BadgeProps, Brand, Button, type ButtonProps, Card, CardContent, CardDescription, CardFooter, CardHeader, CardRows, CardTitle, Checkbox, type Column, CopyButton, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, DialogTitle, DialogTrigger, type IconType, Input, LIST_TABLE_DE, LIST_TABLE_EN, Label, ListTable, type ListTableLabels, Masonry, type NavArea, type NavItem, PageTabs, type ProfileItem, ProfileMenu, Progress, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectScrollDownButton, SelectScrollUpButton, SelectSeparator, SelectTrigger, SelectValue, Separator, type ServerPage, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetOverlay, SheetPortal, SheetTitle, SheetTrigger, type ShellLink, type ShellLinkProps, Skeleton, StatTile, StatusDot, StatusPill, Switch, TABLE_HEAD, TABLE_WRAP, TD, TH, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, type Tone, ToneText, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, TopBar, Wide, badgeVariants, buttonVariants, cn, downloadCsv, isActivePath, useClickOutside };
