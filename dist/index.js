@@ -814,7 +814,7 @@ function ProfileMenu({ name, role, avatarUrl, items, onLogout, signOutLabel = "S
         className: "flex min-w-0 items-center gap-2 rounded-full border border-slate-800 bg-slate-900/70 py-[7px] pl-[7px] pr-3.5 text-sm font-medium text-slate-300 transition-colors hover:border-slate-700 hover:text-slate-100",
         children: [
           avatarUrl ? /* @__PURE__ */ jsx20("img", { src: avatarUrl, alt: "", className: "h-7 w-7 shrink-0 rounded-full" }) : /* @__PURE__ */ jsx20("span", { className: "flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-600/20 text-xs font-bold text-violet-300", children: name[0]?.toUpperCase() }),
-          /* @__PURE__ */ jsx20("span", { className: "hidden max-w-[10rem] truncate sm:inline", children: name }),
+          /* @__PURE__ */ jsx20("span", { className: "max-w-[7rem] truncate sm:max-w-[10rem]", children: name }),
           /* @__PURE__ */ jsx20(ChevronDown2, { size: 14, className: cn("shrink-0 text-slate-400 transition-transform", open && "rotate-180") })
         ]
       }

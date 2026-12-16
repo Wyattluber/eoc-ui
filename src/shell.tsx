@@ -125,7 +125,7 @@ export function ProfileMenu({ name, role, avatarUrl, items, onLogout, signOutLab
             {name[0]?.toUpperCase()}
           </span>
         )}
-        <span className="hidden max-w-[10rem] truncate sm:inline">{name}</span>
+        <span className="max-w-[7rem] truncate sm:max-w-[10rem]">{name}</span>
         <ChevronDown size={14} className={cn("shrink-0 text-slate-400 transition-transform", open && "rotate-180")} />
       </button>
 
