@@ -9,7 +9,8 @@ export type IconType = ComponentType<{ size?: number | string; className?: strin
 export type NavItem = { to: string; label: string; icon?: IconType };
 /** `count` shows a small number next to the name, `accent` tints the icon, `divider` draws a line before the area. */
 export type NavArea = { area: string; icon: IconType; items: NavItem[]; count?: number; accent?: boolean; divider?: boolean };
-export type ProfileItem = { to: string; label: string; icon?: IconType };
+/** A line in the profile menu: a link (`to`) or an action of the page (`onClick`). */
+export type ProfileItem = { to?: string; onClick?: () => void; label: string; icon?: IconType };
 
 export type ShellLinkProps = {
   to: string;
@@ -137,12 +138,20 @@ export function ProfileMenu({ name, role, avatarUrl, items, onLogout, signOutLab
           </div>
           {items && items.length > 0 && (
             <div className="border-t border-slate-800 py-1" onClick={() => setOpen(false)}>
-              {items.map((item) => (
-                <Link key={item.to} to={item.to} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-slate-300 transition-colors hover:bg-slate-800 hover:text-slate-100">
-                  {item.icon && <item.icon size={15} className="shrink-0" />}
-                  <span>{item.label}</span>
-                </Link>
-              ))}
+              {items.map((item) => {
+                const line = "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm text-slate-300 transition-colors hover:bg-slate-800 hover:text-slate-100";
+                const inner = (
+                  <>
+                    {item.icon && <item.icon size={15} className="shrink-0" />}
+                    <span>{item.label}</span>
+                  </>
+                );
+                return item.to ? (
+                  <Link key={item.label} to={item.to} className={line}>{inner}</Link>
+                ) : (
+                  <button key={item.label} type="button" role="menuitem" onClick={item.onClick} className={line}>{inner}</button>
+                );
+              })}
             </div>
           )}
           {onLogout && (

@@ -167,8 +167,10 @@ type NavArea = {
     accent?: boolean;
     divider?: boolean;
 };
+/** A line in the profile menu: a link (`to`) or an action of the page (`onClick`). */
 type ProfileItem = {
-    to: string;
+    to?: string;
+    onClick?: () => void;
     label: string;
     icon?: IconType;
 };

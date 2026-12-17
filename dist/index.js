@@ -824,10 +824,14 @@ function ProfileMenu({ name, role, avatarUrl, items, onLogout, signOutLabel = "S
         /* @__PURE__ */ jsx20("p", { className: "truncate text-sm font-medium text-slate-100", children: name }),
         role && /* @__PURE__ */ jsx20("p", { className: "text-xs capitalize text-slate-500", children: role })
       ] }),
-      items && items.length > 0 && /* @__PURE__ */ jsx20("div", { className: "border-t border-slate-800 py-1", onClick: () => setOpen(false), children: items.map((item) => /* @__PURE__ */ jsxs5(Link, { to: item.to, className: "flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-slate-300 transition-colors hover:bg-slate-800 hover:text-slate-100", children: [
-        item.icon && /* @__PURE__ */ jsx20(item.icon, { size: 15, className: "shrink-0" }),
-        /* @__PURE__ */ jsx20("span", { children: item.label })
-      ] }, item.to)) }),
+      items && items.length > 0 && /* @__PURE__ */ jsx20("div", { className: "border-t border-slate-800 py-1", onClick: () => setOpen(false), children: items.map((item) => {
+        const line = "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm text-slate-300 transition-colors hover:bg-slate-800 hover:text-slate-100";
+        const inner = /* @__PURE__ */ jsxs5(Fragment, { children: [
+          item.icon && /* @__PURE__ */ jsx20(item.icon, { size: 15, className: "shrink-0" }),
+          /* @__PURE__ */ jsx20("span", { children: item.label })
+        ] });
+        return item.to ? /* @__PURE__ */ jsx20(Link, { to: item.to, className: line, children: inner }, item.label) : /* @__PURE__ */ jsx20("button", { type: "button", role: "menuitem", onClick: item.onClick, className: line, children: inner }, item.label);
+      }) }),
       onLogout && /* @__PURE__ */ jsxs5(
         "button",
         {
