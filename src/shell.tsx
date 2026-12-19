@@ -104,8 +104,8 @@ export function Brand({ name, accent, badge, label, logoUrl, to = "/" }: { name:
 }
 
 /** The signed-in person: avatar and name, opening role and sign out. 44 px high: in the 60 px bar that leaves
- *  the same 7 px above, below and to the right. */
-export function ProfileMenu({ name, role, avatarUrl, items, onLogout, signOutLabel = "Sign out" }: { name: string; role?: string; avatarUrl?: string; items?: ProfileItem[]; onLogout?: () => void; signOutLabel?: string }) {
+ *  the same 7 px above, below and to the right. `badges` sit in the button after the name (small pills, from sm up). */
+export function ProfileMenu({ name, role, avatarUrl, badges, items, onLogout, signOutLabel = "Sign out" }: { name: string; role?: string; avatarUrl?: string; badges?: ReactNode; items?: ProfileItem[]; onLogout?: () => void; signOutLabel?: string }) {
   const Link = useContext(LinkContext);
   const [open, setOpen] = useState(false);
   const ref = useClickOutside(open, () => setOpen(false));
@@ -127,6 +127,7 @@ export function ProfileMenu({ name, role, avatarUrl, items, onLogout, signOutLab
           </span>
         )}
         <span className="max-w-[7rem] truncate sm:max-w-[10rem]">{name}</span>
+        {badges && <span className="hidden shrink-0 items-center gap-1.5 sm:flex">{badges}</span>}
         <ChevronDown size={14} className={cn("shrink-0 text-slate-400 transition-transform", open && "rotate-180")} />
       </button>
 

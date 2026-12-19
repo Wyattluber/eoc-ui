@@ -1,6 +1,6 @@
 {
   "name": "@wyattluber/eoc-ui",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "The shared look of the dashboards: Tailwind v4 theme, plain CSS tokens and the React pieces (frame with bar, area pills and page tabs, list table, the base components).",
   "type": "module",
   "sideEffects": [
