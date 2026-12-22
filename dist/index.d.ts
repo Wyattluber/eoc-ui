@@ -197,11 +197,12 @@ declare function Brand({ name, accent, badge, label, logoUrl, to }: {
     to?: string;
 }): React$1.JSX.Element;
 /** The signed-in person: avatar and name, opening role and sign out. 44 px high: in the 60 px bar that leaves
- *  the same 7 px above, below and to the right. */
-declare function ProfileMenu({ name, role, avatarUrl, items, onLogout, signOutLabel }: {
+ *  the same 7 px above, below and to the right. `badges` sit in the button after the name (small pills, from sm up). */
+declare function ProfileMenu({ name, role, avatarUrl, badges, items, onLogout, signOutLabel }: {
     name: string;
     role?: string;
     avatarUrl?: string;
+    badges?: ReactNode;
     items?: ProfileItem[];
     onLogout?: () => void;
     signOutLabel?: string;

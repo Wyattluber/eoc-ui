@@ -798,7 +798,7 @@ function Brand({ name, accent, badge, label, logoUrl, to = "/" }) {
     badge && /* @__PURE__ */ jsx20("span", { className: "hidden rounded-full border border-slate-700 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wider text-slate-400 md:inline", children: badge })
   ] });
 }
-function ProfileMenu({ name, role, avatarUrl, items, onLogout, signOutLabel = "Sign out" }) {
+function ProfileMenu({ name, role, avatarUrl, badges, items, onLogout, signOutLabel = "Sign out" }) {
   const Link = useContext(LinkContext);
   const [open, setOpen] = useState(false);
   const ref = useClickOutside(open, () => setOpen(false));
@@ -815,6 +815,7 @@ function ProfileMenu({ name, role, avatarUrl, items, onLogout, signOutLabel = "S
         children: [
           avatarUrl ? /* @__PURE__ */ jsx20("img", { src: avatarUrl, alt: "", className: "h-7 w-7 shrink-0 rounded-full" }) : /* @__PURE__ */ jsx20("span", { className: "flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-600/20 text-xs font-bold text-violet-300", children: name[0]?.toUpperCase() }),
           /* @__PURE__ */ jsx20("span", { className: "max-w-[7rem] truncate sm:max-w-[10rem]", children: name }),
+          badges && /* @__PURE__ */ jsx20("span", { className: "hidden shrink-0 items-center gap-1.5 sm:flex", children: badges }),
           /* @__PURE__ */ jsx20(ChevronDown2, { size: 14, className: cn("shrink-0 text-slate-400 transition-transform", open && "rotate-180") })
         ]
       }
