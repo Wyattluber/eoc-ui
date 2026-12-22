@@ -1409,7 +1409,7 @@ function Masonry({ children, className = "gap-6 xl:grid-cols-2" }) {
             ref: (n) => {
               slots.current[i] = n;
             },
-            className: `${isWide ? "col-span-full" : ""} ${positioned ? "flex flex-col *:grow" : ""}`,
+            className: `min-w-0 ${isWide ? "col-span-full" : ""} ${positioned ? "flex flex-col *:grow" : ""}`,
             style: positioned ? {
               position: "absolute",
               top: layout.tops[i],

@@ -102,8 +102,8 @@ export function Masonry({ children, className = 'gap-6 xl:grid-cols-2' }: { chil
           <div
             key={(child as { key?: string | number | null }).key ?? i}
             ref={(n) => { slots.current[i] = n; }}
-            // A stretched card fills its slot; the card itself never needs to know
-            className={`${isWide ? 'col-span-full' : ''} ${positioned ? 'flex flex-col *:grow' : ''}`}
+            // Let scrollable tables and long labels shrink inside the single-column grid.
+            className={`min-w-0 ${isWide ? 'col-span-full' : ''} ${positioned ? 'flex flex-col *:grow' : ''}`}
             style={positioned ? {
               position: 'absolute',
               top: layout.tops[i],
