@@ -1,7 +1,7 @@
 import { ClassValue } from 'clsx';
 import * as class_variance_authority_types from 'class-variance-authority/types';
 import * as React$1 from 'react';
-import { ReactNode, ComponentType } from 'react';
+import { ReactNode, ComponentType, RefObject } from 'react';
 import { VariantProps } from 'class-variance-authority';
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox';
@@ -185,7 +185,7 @@ type ShellLinkProps = {
 type ShellLink = ComponentType<ShellLinkProps>;
 /** True when `to` is the page shown at `pathname` ("/" only matches itself). */
 declare const isActivePath: (pathname: string, to: string) => boolean;
-declare function useClickOutside(open: boolean, onClose: () => void): React$1.RefObject<HTMLDivElement | null>;
+declare function useClickOutside(open: boolean, onClose: () => void): RefObject<HTMLDivElement | null>;
 /** The mark in the bar: logo or a letter, the name (its second part in the accent), then either `badge` (a small pill)
  *  or `label` (the tool's own name after a thin line; on a phone it stands in place of the name). */
 declare function Brand({ name, accent, badge, label, logoUrl, to }: {

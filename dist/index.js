@@ -748,6 +748,20 @@ import { ChevronDown as ChevronDown2, LogOut } from "lucide-react";
 import { Fragment, jsx as jsx20, jsxs as jsxs5 } from "react/jsx-runtime";
 var PlainLink = ({ to, ...rest }) => /* @__PURE__ */ jsx20("a", { href: to, ...rest });
 var LinkContext = createContext(PlainLink);
+function useTooWide(frame, row) {
+  const [tooWide, setTooWide] = useState(false);
+  useLayoutEffect(() => {
+    const update = () => {
+      if (frame.current && row.current) setTooWide(row.current.offsetWidth > frame.current.clientWidth);
+    };
+    update();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    if (frame.current) ro?.observe(frame.current);
+    if (row.current) ro?.observe(row.current);
+    return () => ro?.disconnect();
+  }, [frame, row]);
+  return tooWide;
+}
 var isActivePath = (pathname, to) => to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(to + "/");
 function useIndicator(refs, activeKey, ...deps) {
   const [rect, setRect] = useState(null);
@@ -884,10 +898,13 @@ function AreaNav({ areas, active, pathname, menuLabel = "Menu", countLabel = (n)
   const [ghost, setGhost] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useClickOutside(menuOpen, () => setMenuOpen(false));
+  const frameRef = useRef(null);
+  const rowRef = useRef(null);
+  const compact = useTooWide(frameRef, rowRef);
   useEffect(() => setMenuOpen(false), [pathname]);
   const ActiveIcon = active?.icon;
   return /* @__PURE__ */ jsxs5(Fragment, { children: [
-    /* @__PURE__ */ jsxs5("div", { ref: menuRef, className: "relative sm:hidden", children: [
+    /* @__PURE__ */ jsxs5("div", { ref: menuRef, className: cn("relative", !compact && "sm:hidden"), children: [
       /* @__PURE__ */ jsxs5(
         "button",
         {
@@ -927,10 +944,11 @@ function AreaNav({ areas, active, pathname, menuLabel = "Menu", countLabel = (n)
         );
       }) })
     ] }),
-    /* @__PURE__ */ jsxs5(
+    /* @__PURE__ */ jsx20("div", { ref: frameRef, className: cn("hidden sm:block", compact && "invisible h-0 overflow-hidden"), children: /* @__PURE__ */ jsxs5(
       "nav",
       {
-        className: "relative hidden w-fit max-w-full flex-wrap gap-1 rounded-full border border-slate-800 bg-slate-900/70 p-1 sm:flex",
+        ref: rowRef,
+        className: "relative flex w-max gap-1 rounded-full border border-slate-800 bg-slate-900/70 p-1",
         onMouseLeave: () => setGhost(null),
         children: [
           /* @__PURE__ */ jsx20(
@@ -982,7 +1000,7 @@ function AreaNav({ areas, active, pathname, menuLabel = "Menu", countLabel = (n)
           })
         ]
       }
-    )
+    ) })
   ] });
 }
 function PageTabs({ items, pathname }) {

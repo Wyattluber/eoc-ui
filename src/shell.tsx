@@ -1,7 +1,7 @@
 // The frame every dashboard shares: a bar on top (brand, status, profile), the areas as pills,
 // the pages of the current area as tabs, then the page. It knows no router: the host passes the
 // current path and, if it has one, its own link component.
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type MutableRefObject, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type MutableRefObject, type ReactNode, type RefObject } from "react";
 import { ChevronDown, LogOut } from "lucide-react";
 import { cn } from "./lib/cn";
 
@@ -24,6 +24,22 @@ export type ShellLink = ComponentType<ShellLinkProps>;
 
 const PlainLink: ShellLink = ({ to, ...rest }) => <a href={to} {...rest} />;
 const LinkContext = createContext<ShellLink>(PlainLink);
+
+/** True when the row does not fit its frame, so the caller can show something else. The row stays measurable while hidden. */
+function useTooWide(frame: RefObject<HTMLElement | null>, row: RefObject<HTMLElement | null>) {
+  const [tooWide, setTooWide] = useState(false);
+  useLayoutEffect(() => {
+    const update = () => {
+      if (frame.current && row.current) setTooWide(row.current.offsetWidth > frame.current.clientWidth);
+    };
+    update();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    if (frame.current) ro?.observe(frame.current);
+    if (row.current) ro?.observe(row.current);
+    return () => ro?.disconnect();
+  }, [frame, row]);
+  return tooWide;
+}
 
 /** True when `to` is the page shown at `pathname` ("/" only matches itself). */
 export const isActivePath = (pathname: string, to: string) => (to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(to + "/"));
@@ -227,6 +243,10 @@ export function AreaNav({ areas, active, pathname, menuLabel = "Menu", countLabe
   const [ghost, setGhost] = useState<IndicatorRect | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useClickOutside(menuOpen, () => setMenuOpen(false));
+  const frameRef = useRef<HTMLDivElement>(null);
+  const rowRef = useRef<HTMLElement>(null);
+  // the pills never wrap: without room for one row the menu of the phone takes over
+  const compact = useTooWide(frameRef, rowRef);
 
   useEffect(() => setMenuOpen(false), [pathname]);
 
@@ -234,7 +254,7 @@ export function AreaNav({ areas, active, pathname, menuLabel = "Menu", countLabe
 
   return (
     <>
-      <div ref={menuRef} className="relative sm:hidden">
+      <div ref={menuRef} className={cn("relative", !compact && "sm:hidden")}>
         <button
           type="button"
           onClick={() => setMenuOpen((o) => !o)}
@@ -273,50 +293,53 @@ export function AreaNav({ areas, active, pathname, menuLabel = "Menu", countLabe
         )}
       </div>
 
-      <nav
-        className="relative hidden w-fit max-w-full flex-wrap gap-1 rounded-full border border-slate-800 bg-slate-900/70 p-1 sm:flex"
-        onMouseLeave={() => setGhost(null)}
-      >
-        <div
-          className="pointer-events-none absolute inset-y-1 z-0 rounded-full bg-white/10 transition-all duration-200 ease-out"
-          style={ghost && ghost.left !== pill?.left
-            ? { left: ghost.left, width: ghost.width, opacity: 1 }
-            : { left: ghost?.left ?? pill?.left ?? 0, width: ghost?.width ?? pill?.width ?? 0, opacity: 0 }}
-        />
-        <div
-          className="pointer-events-none absolute inset-y-1 z-0 rounded-full bg-white transition-all duration-300 ease-out"
-          style={pill ? { left: pill.left, width: pill.width } : { opacity: 0 }}
-        />
-        {areas.map((a) => {
-          const Icon = a.icon;
-          return (
-            // the span is what gets measured, so any link component works
-            <span
-              key={a.area}
-              className={cn("relative z-10 flex flex-none", a.divider && "ml-2 before:absolute before:inset-y-1.5 before:-left-1.5 before:w-px before:bg-slate-700")}
-              ref={(el) => {
-                if (el) refs.current.set(a.area, el);
-                else refs.current.delete(a.area);
-              }}
-            >
-              <Link
-                to={a.items[0].to}
-                onMouseEnter={() => setGhost(measure(a.area))}
-                className={cn(
-                  "flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors duration-300",
-                  a.area === active?.area ? "text-slate-950" : "text-slate-400 hover:text-slate-100",
-                )}
+      <div ref={frameRef} className={cn("hidden sm:block", compact && "invisible h-0 overflow-hidden")}>
+        <nav
+          ref={rowRef}
+          className="relative flex w-max gap-1 rounded-full border border-slate-800 bg-slate-900/70 p-1"
+          onMouseLeave={() => setGhost(null)}
+        >
+          <div
+            className="pointer-events-none absolute inset-y-1 z-0 rounded-full bg-white/10 transition-all duration-200 ease-out"
+            style={ghost && ghost.left !== pill?.left
+              ? { left: ghost.left, width: ghost.width, opacity: 1 }
+              : { left: ghost?.left ?? pill?.left ?? 0, width: ghost?.width ?? pill?.width ?? 0, opacity: 0 }}
+          />
+          <div
+            className="pointer-events-none absolute inset-y-1 z-0 rounded-full bg-white transition-all duration-300 ease-out"
+            style={pill ? { left: pill.left, width: pill.width } : { opacity: 0 }}
+          />
+          {areas.map((a) => {
+            const Icon = a.icon;
+            return (
+              // the span is what gets measured, so any link component works
+              <span
+                key={a.area}
+                className={cn("relative z-10 flex flex-none", a.divider && "ml-2 before:absolute before:inset-y-1.5 before:-left-1.5 before:w-px before:bg-slate-700")}
+                ref={(el) => {
+                  if (el) refs.current.set(a.area, el);
+                  else refs.current.delete(a.area);
+                }}
               >
-                <Icon size={15} className={a.accent && a.area !== active?.area ? "text-violet-400" : undefined} />
-                {a.area}
-                {a.count ? (
-                  <span className={cn("rounded-full px-1.5 py-0.5 font-mono text-[11px] leading-none", a.area === active?.area ? "bg-slate-950/10 text-slate-950" : "bg-violet-500/20 text-violet-300")}>{a.count}</span>
-                ) : null}
-              </Link>
-            </span>
-          );
-        })}
-      </nav>
+                <Link
+                  to={a.items[0].to}
+                  onMouseEnter={() => setGhost(measure(a.area))}
+                  className={cn(
+                    "flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors duration-300",
+                    a.area === active?.area ? "text-slate-950" : "text-slate-400 hover:text-slate-100",
+                  )}
+                >
+                  <Icon size={15} className={a.accent && a.area !== active?.area ? "text-violet-400" : undefined} />
+                  {a.area}
+                  {a.count ? (
+                    <span className={cn("rounded-full px-1.5 py-0.5 font-mono text-[11px] leading-none", a.area === active?.area ? "bg-slate-950/10 text-slate-950" : "bg-violet-500/20 text-violet-300")}>{a.count}</span>
+                  ) : null}
+                </Link>
+              </span>
+            );
+          })}
+        </nav>
+      </div>
     </>
   );
 }
