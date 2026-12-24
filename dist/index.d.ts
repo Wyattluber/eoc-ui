@@ -234,10 +234,32 @@ declare function AreaNav({ areas, active, pathname, menuLabel, countLabel }: {
     menuLabel?: string;
     countLabel?: (n: number) => string;
 }): React$1.JSX.Element;
-/** The pages of the current area, underlined in the accent; scrolls on a phone. */
-declare function PageTabs({ items, pathname }: {
+type ChoiceOption<T extends string> = {
+    value: T;
+    label: ReactNode;
+};
+/** A required choice. Use internal option ids so an empty string is also a valid filter. */
+declare function Choice<T extends string>({ value, options, onChange, label, disabled }: {
+    value: T;
+    options: readonly ChoiceOption<T>[];
+    onChange: (value: T) => void;
+    label?: string;
+    disabled?: boolean;
+}): React$1.JSX.Element;
+/** Button choices for local state. Link navigation uses PageTabs instead. */
+declare function Segmented<T extends string>({ options, value, onChange, disabled, label, variant }: {
+    options: readonly ChoiceOption<T>[];
+    value: T;
+    onChange: (value: T) => void;
+    disabled?: boolean;
+    label?: string;
+    variant?: "pills" | "tabs";
+}): React$1.JSX.Element;
+/** The longest matching path wins when one tab is a parent of another. */
+declare function PageTabs({ items, pathname, label }: {
     items: NavItem[];
     pathname: string;
+    label?: string;
 }): React$1.JSX.Element;
 /** The whole frame. `brand` and `barRight` fill the bar, `areas` the navigation, `children` the page. */
 declare function AppShell({ brand, barRight, areas, pathname, title, titleRight, notice, link, menuLabel, countLabel, children, }: {
@@ -291,7 +313,7 @@ type ListTableLabels = {
 declare const LIST_TABLE_EN: ListTableLabels;
 declare const LIST_TABLE_DE: ListTableLabels;
 declare function downloadCsv(name: string, head: string[], lines: string[][]): void;
-declare function ListTable<T>({ rows, columns, rowKey, loading, labels, emptyText, search, searchPlaceholder, query, onQuery, defaultSort, pageSize: initialPageSize, exportName, exportHref, server, toolbar, onRowClick, rowClassName, expanded, }: {
+declare function ListTable<T>({ rows, columns, rowKey, loading, labels, emptyText, search, searchPlaceholder, query, onQuery, defaultSort, pageSize: initialPageSize, exportName, exportHref, server, toolbar, onRowClick, rowClassName, expanded, cards, }: {
     rows: T[];
     columns: Column<T>[];
     rowKey: (row: T, i: number) => string | number;
@@ -314,6 +336,11 @@ declare function ListTable<T>({ rows, columns, rowKey, loading, labels, emptyTex
     onRowClick?: (row: T) => void;
     rowClassName?: (row: T) => string;
     expanded?: (row: T) => ReactNode;
+    /** Switch to cards below this container width (px), or sooner if the table overflows. */
+    cards?: {
+        below?: number;
+        columns?: 1 | 2;
+    };
 }): React$1.JSX.Element;
 
 /**
@@ -388,4 +415,4 @@ declare function ToneText({ tone, children, className }: {
     className?: string;
 }): React$1.JSX.Element;
 
-export { Alert, AlertDescription, AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogOverlay, AlertDialogPortal, AlertDialogTitle, AlertDialogTrigger, AlertTitle, AppShell, AreaNav, Badge, type BadgeProps, Brand, Button, type ButtonProps, Card, CardContent, CardDescription, CardFooter, CardHeader, CardRows, CardTitle, Checkbox, type Column, CopyButton, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, DialogTitle, DialogTrigger, type IconType, Input, LIST_TABLE_DE, LIST_TABLE_EN, Label, ListTable, type ListTableLabels, Masonry, type NavArea, type NavItem, PageTabs, type ProfileItem, ProfileMenu, Progress, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectScrollDownButton, SelectScrollUpButton, SelectSeparator, SelectTrigger, SelectValue, Separator, type ServerPage, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetOverlay, SheetPortal, SheetTitle, SheetTrigger, type ShellLink, type ShellLinkProps, Skeleton, StatTile, StatusDot, StatusPill, Switch, TABLE_HEAD, TABLE_WRAP, TD, TH, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, type Tone, ToneText, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, TopBar, Wide, badgeVariants, buttonVariants, cn, downloadCsv, isActivePath, useClickOutside };
+export { Alert, AlertDescription, AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogOverlay, AlertDialogPortal, AlertDialogTitle, AlertDialogTrigger, AlertTitle, AppShell, AreaNav, Badge, type BadgeProps, Brand, Button, type ButtonProps, Card, CardContent, CardDescription, CardFooter, CardHeader, CardRows, CardTitle, Checkbox, Choice, type Column, CopyButton, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, DialogTitle, DialogTrigger, type IconType, Input, LIST_TABLE_DE, LIST_TABLE_EN, Label, ListTable, type ListTableLabels, Masonry, type NavArea, type NavItem, PageTabs, type ProfileItem, ProfileMenu, Progress, Segmented, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectScrollDownButton, SelectScrollUpButton, SelectSeparator, SelectTrigger, SelectValue, Separator, type ServerPage, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetOverlay, SheetPortal, SheetTitle, SheetTrigger, type ShellLink, type ShellLinkProps, Skeleton, StatTile, StatusDot, StatusPill, Switch, TABLE_HEAD, TABLE_WRAP, TD, TH, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, type Tone, ToneText, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, TopBar, Wide, badgeVariants, buttonVariants, cn, downloadCsv, isActivePath, useClickOutside };

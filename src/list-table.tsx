@@ -6,6 +6,7 @@
 // A table wider than its space shows its rows stacked instead, so nothing needs side scrolling.
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Download, Search } from "lucide-react";
+import { Choice } from "./shell";
 import { Skeleton } from "./ui/skeleton";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
@@ -79,11 +80,12 @@ function plain<T>(c: Column<T>, r: T): string {
   return v == null ? "" : String(v);
 }
 
-function compare(a: unknown, b: unknown) {
+function compare(a: unknown, b: unknown, descending: boolean) {
   const empty = (v: unknown) => v == null || v === "";
   if (empty(a) && empty(b)) return 0;
   if (empty(a)) return 1; // empty values last in both directions
   if (empty(b)) return -1;
+  if (descending) [a, b] = [b, a];
   if (typeof a === "number" && typeof b === "number") return a - b;
   return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" });
 }
@@ -122,6 +124,7 @@ export function ListTable<T>({
   onRowClick,
   rowClassName,
   expanded,
+  cards,
 }: {
   rows: T[];
   columns: Column<T>[];
@@ -144,6 +147,8 @@ export function ListTable<T>({
   onRowClick?: (row: T) => void;
   rowClassName?: (row: T) => string;
   expanded?: (row: T) => ReactNode;
+  /** Switch to cards below this container width (px), or sooner if the table overflows. */
+  cards?: { below?: number; columns?: 1 | 2 };
 }) {
   const [ownQuery, setOwnQuery] = useState("");
   const [draft, setDraft] = useState(query ?? "");
@@ -157,18 +162,21 @@ export function ListTable<T>({
   const wrapRef = useRef<HTMLDivElement>(null);
   const [needed, setNeeded] = useState(0);
   const [space, setSpace] = useState(0);
-  const stacked = needed > 0 && space > 0 && needed > space + 1;
+  const stacked = space > 0 && (needed > space + 1 || space < (cards?.below ?? 0));
+  const grid = cards?.columns === 2;
   useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const measure = () => {
       setSpace(el.clientWidth);
-      const table = el.querySelector("table");
-      if (table) setNeeded(table.offsetWidth);
+      const table = el.querySelector(":scope > table");
+      if (table instanceof HTMLElement && el.clientWidth) {
+        setNeeded(table.offsetWidth > el.clientWidth + 1 ? table.offsetWidth : 0);
+      }
     };
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    const table = el.querySelector("table");
+    const table = el.querySelector(":scope > table");
     if (table) ro.observe(table);
     measure();
     return () => ro.disconnect();
@@ -191,8 +199,7 @@ export function ListTable<T>({
   const sorted = useMemo(() => {
     const col = sort && columns.find((c) => c.key === sort.key);
     if (!col?.sort || server) return filtered;
-    const out = [...filtered].sort((a, b) => compare(col.sort!(a), col.sort!(b)));
-    return sort!.dir === "desc" ? out.reverse() : out;
+    return [...filtered].sort((a, b) => compare(col.sort!(a), col.sort!(b), sort?.dir === "desc"));
   }, [filtered, sort, columns, server]);
 
   useEffect(() => setPage(1), [q, pageSize]);
@@ -219,12 +226,12 @@ export function ListTable<T>({
   const showFooter = server ? total > 0 : total > PAGE_SIZES[0];
 
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 max-w-full space-y-3">
       {showToolbar && (
         <div className="flex flex-wrap items-center gap-2">
           {toolbar}
           {search && (
-            <div className="relative min-w-[200px] flex-1">
+            <div className="relative min-w-0 flex-1 basis-[200px]">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={controlled ? draft : ownQuery}
@@ -251,19 +258,12 @@ export function ListTable<T>({
             {/* one quiet line instead of a wrapped header row; pointless for a single entry */}
             {!server && shown.length > 1 && columns.some((c) => c.sort) && (
               <div className="flex items-center gap-2 border-b border-border/40 px-3 py-2 text-xs text-muted-foreground">
-                <label className="flex min-w-0 flex-1 items-center gap-2">
-                  <span className="shrink-0">{labels.sortBy ?? "Sort by"}</span>
-                  <select
-                    className="min-w-0 flex-1 truncate rounded-md border border-border/60 bg-transparent px-2 py-1 text-xs text-foreground"
-                    value={sort?.key ?? ""}
-                    onChange={(e) => setSort({ key: e.target.value, dir: sort?.dir ?? "desc" })}
-                  >
-                    {!sort && <option value="" />}
-                    {columns.filter((c) => c.sort).map((c) => <option key={c.key} value={c.key} className="bg-background">{c.head || c.key}</option>)}
-                  </select>
-                </label>
+                <span className="shrink-0">{labels.sortBy ?? "Sort by"}</span>
+                <Choice label={labels.sortBy ?? "Sort by"} value={sort?.key ?? ""}
+                  options={columns.filter(c => c.sort).map(c => ({ value: c.key, label: c.head || c.key }))}
+                  onChange={key => setSort({ key, dir: sort?.dir ?? "desc" })} />
                 {sort && (
-                  <button type="button" className="shrink-0 rounded-md border border-border/60 p-1.5 text-foreground" onClick={() => setSort({ key: sort.key, dir: sort.dir === "asc" ? "desc" : "asc" })} aria-label={sort.dir}>
+                  <button type="button" className="grid size-10 shrink-0 place-items-center rounded-xl border border-input bg-slate-800 text-foreground" onClick={() => setSort({ key: sort.key, dir: sort.dir === "asc" ? "desc" : "asc" })} aria-label={sort.dir}>
                     {sort.dir === "asc" ? <ArrowUp className="h-3.5 w-3.5" /> : <ArrowDown className="h-3.5 w-3.5" />}
                   </button>
                 )}
@@ -285,11 +285,11 @@ export function ListTable<T>({
                     >
                       {lead && <div className={`font-medium ${lead.className ?? ""}`}>{lead.cell(r)}</div>}
                       {/* one line per field, name left and value right; a field known to be empty is left out */}
-                      <dl className="mt-1.5 space-y-1">
+                      <dl className={grid ? "mt-3 grid grid-cols-2 gap-x-3 gap-y-2" : "mt-1.5 space-y-1"}>
                         {rest.filter((c) => c.head && !(c.optional && plain(c, r) === "")).map((c) => (
-                          <div key={c.key} className="flex items-baseline justify-between gap-4">
+                          <div key={c.key} className={grid ? "min-w-0 [overflow-wrap:anywhere]" : "flex items-baseline justify-between gap-4"}>
                             <dt className="shrink-0 text-xs text-muted-foreground">{c.head}</dt>
-                            <dd className={`min-w-0 break-words text-right ${c.className ?? ""}`}>{c.cell(r)}</dd>
+                            <dd className={`min-w-0 break-words ${grid ? "" : "text-right"} ${c.className ?? ""}`}>{c.cell(r)}</dd>
                           </div>
                         ))}
                       </dl>
@@ -313,11 +313,14 @@ export function ListTable<T>({
                   const active = sort?.key === c.key && !server;
                   const sortable = !!c.sort && !server;
                   return (
-                    <th key={c.key} className={`${TH} ${c.align === "right" ? "text-right" : ""} ${sortable ? "cursor-pointer select-none hover:text-foreground" : ""}`} onClick={() => clickSort(c)}>
-                      <span className="inline-flex items-center gap-1">
-                        {c.head}
-                        {active && (sort!.dir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />)}
-                      </span>
+                    <th key={c.key} aria-sort={active ? (sort!.dir === "asc" ? "ascending" : "descending") : undefined}
+                      className={`${TH} ${c.align === "right" ? "text-right" : ""}`}>
+                      {sortable ? (
+                        <button type="button" className="inline-flex items-center gap-1 text-left uppercase hover:text-foreground" onClick={() => clickSort(c)}>
+                          {c.head}
+                          {active && (sort!.dir === "asc" ? <ArrowUp className="size-3 shrink-0" /> : <ArrowDown className="size-3 shrink-0" />)}
+                        </button>
+                      ) : c.head}
                     </th>
                   );
                 })}
@@ -355,7 +358,7 @@ export function ListTable<T>({
       {showFooter && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
           <span className="tabular-nums">{labels.range(first, last, total)}</span>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {(!server || server.onPageSize) && (
               <select
                 value={size}

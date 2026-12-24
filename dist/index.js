@@ -752,13 +752,17 @@ function useTooWide(frame, row) {
   const [tooWide, setTooWide] = useState(false);
   useLayoutEffect(() => {
     const update = () => {
-      if (frame.current && row.current) setTooWide(row.current.offsetWidth > frame.current.clientWidth);
+      if (frame.current && row.current && frame.current.clientWidth) setTooWide(row.current.offsetWidth > frame.current.clientWidth);
     };
     update();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
     if (frame.current) ro?.observe(frame.current);
     if (row.current) ro?.observe(row.current);
-    return () => ro?.disconnect();
+    if (!ro) window.addEventListener("resize", update);
+    return () => {
+      ro?.disconnect();
+      if (!ro) window.removeEventListener("resize", update);
+    };
   }, [frame, row]);
   return tooWide;
 }
@@ -1003,67 +1007,183 @@ function AreaNav({ areas, active, pathname, menuLabel = "Menu", countLabel = (n)
     ) })
   ] });
 }
-function PageTabs({ items, pathname }) {
-  const Link = useContext(LinkContext);
-  const refs = useRef(/* @__PURE__ */ new Map());
-  const wrapRef = useRef(null);
-  const active = items.filter((i) => isActivePath(pathname, i.to)).sort((a, b) => b.to.length - a.to.length)[0]?.to ?? null;
-  const { rect: bar, measure } = useIndicator(refs, active, items.length);
-  const [ghost, setGhost] = useState(null);
-  useLayoutEffect(() => {
-    const el = active ? refs.current.get(active) : void 0;
-    const wrap = wrapRef.current;
-    if (el && wrap && wrap.scrollWidth > wrap.clientWidth) {
-      wrap.scrollTo({ left: el.offsetLeft - (wrap.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
-    }
-  }, [active, items.length]);
+function Choice({ value, options, onChange, label, disabled }) {
+  const selected = options.findIndex((o) => o.value === value);
   return /* @__PURE__ */ jsxs5(
-    "div",
+    Select,
     {
-      ref: wrapRef,
-      className: "no-scrollbar relative mt-4 flex gap-1 overflow-x-auto border-b border-slate-800/70",
-      onMouseLeave: () => setGhost(null),
+      disabled,
+      value: selected < 0 ? "" : String(selected),
+      onValueChange: (id) => {
+        const option = options[Number(id)];
+        if (!disabled && id && option) onChange(option.value);
+      },
       children: [
-        /* @__PURE__ */ jsx20(
-          "div",
-          {
-            className: "pointer-events-none absolute inset-y-0 z-0 my-0.5 rounded-lg bg-slate-800/70 transition-all duration-200 ease-out",
-            style: ghost ? { left: ghost.left, width: ghost.width, opacity: 1 } : { left: bar?.left ?? 0, width: bar?.width ?? 0, opacity: 0 }
-          }
-        ),
-        /* @__PURE__ */ jsx20(
-          "div",
-          {
-            className: "pointer-events-none absolute bottom-0 z-0 h-0.5 rounded-full bg-violet-400 transition-all duration-300 ease-out",
-            style: bar ? { left: bar.left, width: bar.width } : { opacity: 0 }
-          }
-        ),
-        items.map((item) => /* @__PURE__ */ jsx20(
-          "span",
-          {
-            className: "relative z-10 flex flex-none",
-            ref: (el) => {
-              if (el) refs.current.set(item.to, el);
-              else refs.current.delete(item.to);
-            },
-            children: /* @__PURE__ */ jsx20(
-              Link,
-              {
-                to: item.to,
-                onMouseEnter: () => setGhost(measure(item.to)),
-                className: cn(
-                  "whitespace-nowrap px-3 pb-2.5 pt-1.5 text-sm font-medium transition-colors",
-                  item.to === active ? "text-slate-100" : "text-slate-400 hover:text-slate-200"
-                ),
-                children: item.label
-              }
-            )
-          },
-          item.to
-        ))
+        /* @__PURE__ */ jsx20(SelectTrigger, { "aria-label": label, className: "h-10 min-w-0 gap-2 text-left [&>span]:truncate [&>svg]:shrink-0", children: /* @__PURE__ */ jsx20(SelectValue, { placeholder: label ?? options[0]?.label }) }),
+        /* @__PURE__ */ jsx20(SelectContent, { className: "max-w-[calc(100vw-2rem)]", children: options.map((o, i) => /* @__PURE__ */ jsx20(SelectItem, { value: String(i), className: "whitespace-normal [overflow-wrap:anywhere]", children: o.label }, o.value)) })
       ]
     }
   );
+}
+function PageMenu({ items, active, label }) {
+  const Link = useContext(LinkContext);
+  const [open, setOpen] = useState(false);
+  const trigger = useRef(null);
+  const ref = useClickOutside(open, () => setOpen(false));
+  const current = items.find((item) => item.to === active);
+  return /* @__PURE__ */ jsxs5(
+    "div",
+    {
+      ref,
+      className: "relative min-w-0",
+      onKeyDown: (event) => {
+        if (event.key === "Escape" && open) {
+          setOpen(false);
+          trigger.current?.focus();
+        }
+      },
+      onBlur: (event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      },
+      children: [
+        /* @__PURE__ */ jsxs5(
+          "button",
+          {
+            ref: trigger,
+            type: "button",
+            "aria-expanded": open,
+            "aria-label": label && current ? label + ", " + current.label : label,
+            onClick: () => setOpen((v) => !v),
+            className: "flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-800 px-3 text-left text-sm text-slate-100",
+            children: [
+              /* @__PURE__ */ jsx20("span", { className: "truncate", children: current?.label ?? label ?? items[0]?.label }),
+              /* @__PURE__ */ jsx20(ChevronDown2, { size: 16, className: cn("shrink-0 text-slate-400 transition-transform", open && "rotate-180") })
+            ]
+          }
+        ),
+        open && /* @__PURE__ */ jsx20(
+          "nav",
+          {
+            className: "absolute inset-x-0 top-full z-50 mt-1 max-h-[50vh] overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-1 shadow-xl",
+            onClick: (event) => {
+              if (event.target.closest("a")) setOpen(false);
+            },
+            children: items.map((item) => /* @__PURE__ */ jsx20(Link, { to: item.to, className: cn(
+              "block rounded-lg px-3 py-2.5 text-sm [overflow-wrap:anywhere] hover:bg-slate-800 focus:bg-slate-800",
+              item.to === active ? "bg-violet-400/15 font-medium text-violet-200" : "text-slate-300"
+            ), children: item.label }, item.to))
+          }
+        )
+      ]
+    }
+  );
+}
+function ChoiceStrip({ options, value, variant, disabled, compact, render }) {
+  const frame = useRef(null);
+  const row = useRef(null);
+  const refs = useRef(/* @__PURE__ */ new Map());
+  const collapsed = useTooWide(frame, row);
+  const { rect, measure } = useIndicator(refs, value, options.length);
+  const [hover, setHover] = useState(null);
+  const ghost = !collapsed && !disabled && hover !== null && hover !== value ? measure(hover) : null;
+  const tabs = variant === "tabs";
+  return /* @__PURE__ */ jsxs5("div", { className: cn("min-w-0 max-w-full", !tabs && "w-fit overflow-hidden"), children: [
+    collapsed && compact,
+    /* @__PURE__ */ jsx20(
+      "div",
+      {
+        ref: frame,
+        "aria-hidden": collapsed || void 0,
+        className: cn("max-w-full overflow-hidden", collapsed ? "invisible h-0" : tabs && "border-b border-slate-800/70"),
+        children: /* @__PURE__ */ jsxs5(
+          "div",
+          {
+            ref: row,
+            onMouseLeave: () => setHover(null),
+            className: cn("relative flex w-max gap-1", !tabs && "rounded-full border border-slate-700 bg-slate-800/60 p-1"),
+            children: [
+              /* @__PURE__ */ jsx20(
+                "div",
+                {
+                  className: cn(
+                    "pointer-events-none absolute z-0 transition-all duration-200 ease-out",
+                    tabs ? "inset-y-0 my-0.5 rounded-lg bg-slate-800/70" : "inset-y-1 rounded-full bg-white/10"
+                  ),
+                  style: { left: ghost?.left ?? rect?.left, width: ghost?.width ?? rect?.width, opacity: ghost ? 1 : 0 }
+                }
+              ),
+              /* @__PURE__ */ jsx20(
+                "div",
+                {
+                  className: cn(
+                    "pointer-events-none absolute z-0 transition-all duration-300 ease-out",
+                    tabs ? "bottom-0 h-0.5 rounded-full bg-violet-400" : "inset-y-1 rounded-full bg-white"
+                  ),
+                  style: rect ?? { opacity: 0 }
+                }
+              ),
+              options.map((o) => /* @__PURE__ */ jsx20(
+                "span",
+                {
+                  className: "relative z-10 flex flex-none",
+                  ref: (el) => {
+                    if (el) refs.current.set(o.value, el);
+                    else refs.current.delete(o.value);
+                  },
+                  children: render(o, {
+                    className: cn(
+                      "whitespace-nowrap text-sm font-medium transition-colors focus-visible:outline-offset-[-2px]",
+                      tabs ? "px-3 pb-2.5 pt-1.5" : "rounded-full px-3.5 py-1.5 duration-300",
+                      value === o.value ? tabs ? "text-slate-100" : "text-slate-950" : "text-slate-400 hover:text-slate-200 disabled:opacity-50"
+                    ),
+                    onMouseEnter: () => setHover(o.value)
+                  })
+                },
+                o.value
+              ))
+            ]
+          }
+        )
+      }
+    )
+  ] });
+}
+function Segmented({ options, value, onChange, disabled, label, variant = "pills" }) {
+  return /* @__PURE__ */ jsx20(
+    ChoiceStrip,
+    {
+      options,
+      value,
+      variant,
+      disabled,
+      compact: /* @__PURE__ */ jsx20(Choice, { options, value, label, disabled, onChange }),
+      render: (o, props) => /* @__PURE__ */ jsx20(
+        "button",
+        {
+          ...props,
+          type: "button",
+          "aria-pressed": o.value === value,
+          disabled,
+          onClick: () => onChange(o.value),
+          children: o.label
+        }
+      )
+    }
+  );
+}
+function PageTabs({ items, pathname, label }) {
+  const Link = useContext(LinkContext);
+  const active = items.filter((i) => isActivePath(pathname, i.to)).sort((a, b) => b.to.length - a.to.length)[0]?.to ?? null;
+  return /* @__PURE__ */ jsx20("div", { className: "mt-4", children: /* @__PURE__ */ jsx20(
+    ChoiceStrip,
+    {
+      options: items.map((i) => ({ value: i.to, label: i.label })),
+      value: active,
+      variant: "tabs",
+      compact: /* @__PURE__ */ jsx20(PageMenu, { items, active, label }, pathname),
+      render: (item, props) => /* @__PURE__ */ jsx20(Link, { to: item.value, ...props, children: item.label })
+    }
+  ) });
 }
 function AppShell({
   brand,
@@ -1087,7 +1207,7 @@ function AppShell({
     ] }),
     /* @__PURE__ */ jsx20("main", { className: "px-4 pb-12 pt-8 sm:px-6", children: /* @__PURE__ */ jsxs5("div", { className: "mx-auto w-full max-w-7xl", children: [
       /* @__PURE__ */ jsx20(AreaNav, { areas, active: activeArea, pathname, menuLabel, countLabel }),
-      activeArea && activeArea.items.length > 1 && /* @__PURE__ */ jsx20(PageTabs, { items: activeArea.items, pathname }),
+      activeArea && activeArea.items.length > 1 && /* @__PURE__ */ jsx20(PageTabs, { items: activeArea.items, pathname, label: activeArea.area }),
       (title || titleRight) && /* @__PURE__ */ jsxs5("div", { className: "mt-8 flex flex-wrap items-end justify-between gap-x-4 gap-y-2", children: [
         /* @__PURE__ */ jsx20("h1", { className: "font-display text-2xl font-bold tracking-tight", children: title }),
         titleRight
@@ -1134,11 +1254,12 @@ function plain(c, r) {
   const v = c.text ? c.text(r) : c.sort ? c.sort(r) : null;
   return v == null ? "" : String(v);
 }
-function compare(a, b) {
+function compare(a, b, descending) {
   const empty = (v) => v == null || v === "";
   if (empty(a) && empty(b)) return 0;
   if (empty(a)) return 1;
   if (empty(b)) return -1;
+  if (descending) [a, b] = [b, a];
   if (typeof a === "number" && typeof b === "number") return a - b;
   return String(a).localeCompare(String(b), void 0, { numeric: true, sensitivity: "base" });
 }
@@ -1173,7 +1294,8 @@ function ListTable({
   toolbar,
   onRowClick,
   rowClassName,
-  expanded
+  expanded,
+  cards
 }) {
   const [ownQuery, setOwnQuery] = useState2("");
   const [draft, setDraft] = useState2(query ?? "");
@@ -1184,18 +1306,21 @@ function ListTable({
   const wrapRef = useRef2(null);
   const [needed, setNeeded] = useState2(0);
   const [space, setSpace] = useState2(0);
-  const stacked = needed > 0 && space > 0 && needed > space + 1;
+  const stacked = space > 0 && (needed > space + 1 || space < (cards?.below ?? 0));
+  const grid = cards?.columns === 2;
   useLayoutEffect2(() => {
     const el = wrapRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const measure = () => {
       setSpace(el.clientWidth);
-      const table2 = el.querySelector("table");
-      if (table2) setNeeded(table2.offsetWidth);
+      const table2 = el.querySelector(":scope > table");
+      if (table2 instanceof HTMLElement && el.clientWidth) {
+        setNeeded(table2.offsetWidth > el.clientWidth + 1 ? table2.offsetWidth : 0);
+      }
     };
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    const table = el.querySelector("table");
+    const table = el.querySelector(":scope > table");
     if (table) ro.observe(table);
     measure();
     return () => ro.disconnect();
@@ -1216,8 +1341,7 @@ function ListTable({
   const sorted = useMemo(() => {
     const col = sort && columns.find((c) => c.key === sort.key);
     if (!col?.sort || server) return filtered;
-    const out = [...filtered].sort((a, b) => compare(col.sort(a), col.sort(b)));
-    return sort.dir === "desc" ? out.reverse() : out;
+    return [...filtered].sort((a, b) => compare(col.sort(a), col.sort(b), sort?.dir === "desc"));
   }, [filtered, sort, columns, server]);
   useEffect2(() => setPage(1), [q, pageSize]);
   const pages = server ? server.pages : Math.max(1, Math.ceil(sorted.length / pageSize));
@@ -1238,10 +1362,10 @@ function ListTable({
   const first = total === 0 ? 0 : (current - 1) * size + 1;
   const last = server ? first + rows.length - 1 : Math.min(current * size, total);
   const showFooter = server ? total > 0 : total > PAGE_SIZES[0];
-  return /* @__PURE__ */ jsxs6("div", { className: "space-y-3", children: [
+  return /* @__PURE__ */ jsxs6("div", { className: "min-w-0 max-w-full space-y-3", children: [
     showToolbar && /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap items-center gap-2", children: [
       toolbar,
-      search && /* @__PURE__ */ jsxs6("div", { className: "relative min-w-[200px] flex-1", children: [
+      search && /* @__PURE__ */ jsxs6("div", { className: "relative min-w-0 flex-1 basis-[200px]", children: [
         /* @__PURE__ */ jsx21(Search, { className: "pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" }),
         /* @__PURE__ */ jsx21(
           Input,
@@ -1265,22 +1389,17 @@ function ListTable({
     ] }),
     /* @__PURE__ */ jsx21("div", { ref: wrapRef, className: TABLE_WRAP, children: stacked ? /* @__PURE__ */ jsxs6("div", { className: "text-sm", children: [
       !server && shown.length > 1 && columns.some((c) => c.sort) && /* @__PURE__ */ jsxs6("div", { className: "flex items-center gap-2 border-b border-border/40 px-3 py-2 text-xs text-muted-foreground", children: [
-        /* @__PURE__ */ jsxs6("label", { className: "flex min-w-0 flex-1 items-center gap-2", children: [
-          /* @__PURE__ */ jsx21("span", { className: "shrink-0", children: labels.sortBy ?? "Sort by" }),
-          /* @__PURE__ */ jsxs6(
-            "select",
-            {
-              className: "min-w-0 flex-1 truncate rounded-md border border-border/60 bg-transparent px-2 py-1 text-xs text-foreground",
-              value: sort?.key ?? "",
-              onChange: (e) => setSort({ key: e.target.value, dir: sort?.dir ?? "desc" }),
-              children: [
-                !sort && /* @__PURE__ */ jsx21("option", { value: "" }),
-                columns.filter((c) => c.sort).map((c) => /* @__PURE__ */ jsx21("option", { value: c.key, className: "bg-background", children: c.head || c.key }, c.key))
-              ]
-            }
-          )
-        ] }),
-        sort && /* @__PURE__ */ jsx21("button", { type: "button", className: "shrink-0 rounded-md border border-border/60 p-1.5 text-foreground", onClick: () => setSort({ key: sort.key, dir: sort.dir === "asc" ? "desc" : "asc" }), "aria-label": sort.dir, children: sort.dir === "asc" ? /* @__PURE__ */ jsx21(ArrowUp, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ jsx21(ArrowDown, { className: "h-3.5 w-3.5" }) })
+        /* @__PURE__ */ jsx21("span", { className: "shrink-0", children: labels.sortBy ?? "Sort by" }),
+        /* @__PURE__ */ jsx21(
+          Choice,
+          {
+            label: labels.sortBy ?? "Sort by",
+            value: sort?.key ?? "",
+            options: columns.filter((c) => c.sort).map((c) => ({ value: c.key, label: c.head || c.key })),
+            onChange: (key) => setSort({ key, dir: sort?.dir ?? "desc" })
+          }
+        ),
+        sort && /* @__PURE__ */ jsx21("button", { type: "button", className: "grid size-10 shrink-0 place-items-center rounded-xl border border-input bg-slate-800 text-foreground", onClick: () => setSort({ key: sort.key, dir: sort.dir === "asc" ? "desc" : "asc" }), "aria-label": sort.dir, children: sort.dir === "asc" ? /* @__PURE__ */ jsx21(ArrowUp, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ jsx21(ArrowDown, { className: "h-3.5 w-3.5" }) })
       ] }),
       loading ? /* @__PURE__ */ jsx21("div", { className: "px-3 py-3", children: /* @__PURE__ */ jsx21(Skeleton, { className: "h-16 w-full" }) }) : shown.length === 0 ? /* @__PURE__ */ jsx21("div", { className: "py-8 text-center text-sm text-muted-foreground", children: q || controlled && query ? labels.noMatch : emptyText }) : shown.map((r, i) => {
         const extra = expanded?.(r);
@@ -1293,9 +1412,9 @@ function ListTable({
               onClick: onRowClick ? () => onRowClick(r) : void 0,
               children: [
                 lead && /* @__PURE__ */ jsx21("div", { className: `font-medium ${lead.className ?? ""}`, children: lead.cell(r) }),
-                /* @__PURE__ */ jsx21("dl", { className: "mt-1.5 space-y-1", children: rest.filter((c) => c.head && !(c.optional && plain(c, r) === "")).map((c) => /* @__PURE__ */ jsxs6("div", { className: "flex items-baseline justify-between gap-4", children: [
+                /* @__PURE__ */ jsx21("dl", { className: grid ? "mt-3 grid grid-cols-2 gap-x-3 gap-y-2" : "mt-1.5 space-y-1", children: rest.filter((c) => c.head && !(c.optional && plain(c, r) === "")).map((c) => /* @__PURE__ */ jsxs6("div", { className: grid ? "min-w-0 [overflow-wrap:anywhere]" : "flex items-baseline justify-between gap-4", children: [
                   /* @__PURE__ */ jsx21("dt", { className: "shrink-0 text-xs text-muted-foreground", children: c.head }),
-                  /* @__PURE__ */ jsx21("dd", { className: `min-w-0 break-words text-right ${c.className ?? ""}`, children: c.cell(r) })
+                  /* @__PURE__ */ jsx21("dd", { className: `min-w-0 break-words ${grid ? "" : "text-right"} ${c.className ?? ""}`, children: c.cell(r) })
                 ] }, c.key)) }),
                 rest.filter((c) => !c.head).map((c) => {
                   const cell = c.cell(r);
@@ -1311,10 +1430,18 @@ function ListTable({
       /* @__PURE__ */ jsx21("thead", { className: TABLE_HEAD, children: /* @__PURE__ */ jsx21("tr", { children: columns.map((c) => {
         const active = sort?.key === c.key && !server;
         const sortable = !!c.sort && !server;
-        return /* @__PURE__ */ jsx21("th", { className: `${TH} ${c.align === "right" ? "text-right" : ""} ${sortable ? "cursor-pointer select-none hover:text-foreground" : ""}`, onClick: () => clickSort(c), children: /* @__PURE__ */ jsxs6("span", { className: "inline-flex items-center gap-1", children: [
-          c.head,
-          active && (sort.dir === "asc" ? /* @__PURE__ */ jsx21(ArrowUp, { className: "h-3 w-3" }) : /* @__PURE__ */ jsx21(ArrowDown, { className: "h-3 w-3" }))
-        ] }) }, c.key);
+        return /* @__PURE__ */ jsx21(
+          "th",
+          {
+            "aria-sort": active ? sort.dir === "asc" ? "ascending" : "descending" : void 0,
+            className: `${TH} ${c.align === "right" ? "text-right" : ""}`,
+            children: sortable ? /* @__PURE__ */ jsxs6("button", { type: "button", className: "inline-flex items-center gap-1 text-left uppercase hover:text-foreground", onClick: () => clickSort(c), children: [
+              c.head,
+              active && (sort.dir === "asc" ? /* @__PURE__ */ jsx21(ArrowUp, { className: "size-3 shrink-0" }) : /* @__PURE__ */ jsx21(ArrowDown, { className: "size-3 shrink-0" }))
+            ] }) : c.head
+          },
+          c.key
+        );
       }) }) }),
       /* @__PURE__ */ jsx21("tbody", { children: loading ? /* @__PURE__ */ jsx21("tr", { children: /* @__PURE__ */ jsx21("td", { colSpan: columns.length, className: "px-3 py-3", children: /* @__PURE__ */ jsx21(Skeleton, { className: "h-16 w-full" }) }) }) : shown.length === 0 ? /* @__PURE__ */ jsx21("tr", { children: /* @__PURE__ */ jsx21("td", { colSpan: columns.length, className: "py-8 text-center text-sm text-muted-foreground", children: q || controlled && query ? labels.noMatch : emptyText }) }) : shown.map((r, i) => {
         const extra = expanded?.(r);
@@ -1333,7 +1460,7 @@ function ListTable({
     ] }) }),
     showFooter && /* @__PURE__ */ jsxs6("div", { className: "flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground", children: [
       /* @__PURE__ */ jsx21("span", { className: "tabular-nums", children: labels.range(first, last, total) }),
-      /* @__PURE__ */ jsxs6("div", { className: "flex items-center gap-2", children: [
+      /* @__PURE__ */ jsxs6("div", { className: "flex min-w-0 flex-wrap items-center gap-2", children: [
         (!server || server.onPageSize) && /* @__PURE__ */ jsx21(
           "select",
           {
@@ -1613,6 +1740,7 @@ export {
   CardRows,
   CardTitle,
   Checkbox,
+  Choice,
   CopyButton,
   Dialog,
   DialogClose,
@@ -1633,6 +1761,7 @@ export {
   PageTabs,
   ProfileMenu,
   Progress,
+  Segmented,
   Select,
   SelectContent,
   SelectGroup,

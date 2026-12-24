@@ -4,6 +4,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type MutableRefObject, type ReactNode, type RefObject } from "react";
 import { ChevronDown, LogOut } from "lucide-react";
 import { cn } from "./lib/cn";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 
 export type IconType = ComponentType<{ size?: number | string; className?: string }>;
 export type NavItem = { to: string; label: string; icon?: IconType };
@@ -30,13 +31,17 @@ function useTooWide(frame: RefObject<HTMLElement | null>, row: RefObject<HTMLEle
   const [tooWide, setTooWide] = useState(false);
   useLayoutEffect(() => {
     const update = () => {
-      if (frame.current && row.current) setTooWide(row.current.offsetWidth > frame.current.clientWidth);
+      if (frame.current && row.current && frame.current.clientWidth) setTooWide(row.current.offsetWidth > frame.current.clientWidth);
     };
     update();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
     if (frame.current) ro?.observe(frame.current);
     if (row.current) ro?.observe(row.current);
-    return () => ro?.disconnect();
+    if (!ro) window.addEventListener("resize", update);
+    return () => {
+      ro?.disconnect();
+      if (!ro) window.removeEventListener("resize", update);
+    };
   }, [frame, row]);
   return tooWide;
 }
@@ -344,61 +349,148 @@ export function AreaNav({ areas, active, pathname, menuLabel = "Menu", countLabe
   );
 }
 
-/** The pages of the current area, underlined in the accent; scrolls on a phone. */
-export function PageTabs({ items, pathname }: { items: NavItem[]; pathname: string }) {
-  const Link = useContext(LinkContext);
-  const refs = useRef(new Map<string, HTMLElement>());
-  const wrapRef = useRef<HTMLDivElement>(null);
-  // the longest match wins: on "/zugang/personen" the tab "/zugang" matches too, but only as a prefix
-  const active = items.filter((i) => isActivePath(pathname, i.to)).sort((a, b) => b.to.length - a.to.length)[0]?.to ?? null;
-  const { rect: bar, measure } = useIndicator(refs, active, items.length);
-  const [ghost, setGhost] = useState<IndicatorRect | null>(null);
+type ChoiceOption<T extends string> = { value: T; label: ReactNode };
 
-  useLayoutEffect(() => {
-    const el = active ? refs.current.get(active) : undefined;
-    const wrap = wrapRef.current;
-    if (el && wrap && wrap.scrollWidth > wrap.clientWidth) {
-      wrap.scrollTo({ left: el.offsetLeft - (wrap.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
-    }
-  }, [active, items.length]);
-
+/** A required choice. Use internal option ids so an empty string is also a valid filter. */
+export function Choice<T extends string>({ value, options, onChange, label, disabled }: {
+  value: T;
+  options: readonly ChoiceOption<T>[];
+  onChange: (value: T) => void;
+  label?: string;
+  disabled?: boolean;
+}) {
+  const selected = options.findIndex(o => o.value === value);
   return (
-    <div
-      ref={wrapRef}
-      className="no-scrollbar relative mt-4 flex gap-1 overflow-x-auto border-b border-slate-800/70"
-      onMouseLeave={() => setGhost(null)}
-    >
-      <div
-        className="pointer-events-none absolute inset-y-0 z-0 my-0.5 rounded-lg bg-slate-800/70 transition-all duration-200 ease-out"
-        style={ghost
-          ? { left: ghost.left, width: ghost.width, opacity: 1 }
-          : { left: bar?.left ?? 0, width: bar?.width ?? 0, opacity: 0 }}
-      />
-      <div
-        className="pointer-events-none absolute bottom-0 z-0 h-0.5 rounded-full bg-violet-400 transition-all duration-300 ease-out"
-        style={bar ? { left: bar.left, width: bar.width } : { opacity: 0 }}
-      />
-      {items.map((item) => (
-        <span
-          key={item.to}
-          className="relative z-10 flex flex-none"
-          ref={(el) => {
-            if (el) refs.current.set(item.to, el);
-            else refs.current.delete(item.to);
-          }}
-        >
-          <Link
-            to={item.to}
-            onMouseEnter={() => setGhost(measure(item.to))}
-            className={cn(
-              "whitespace-nowrap px-3 pb-2.5 pt-1.5 text-sm font-medium transition-colors",
-              item.to === active ? "text-slate-100" : "text-slate-400 hover:text-slate-200",
-            )}
-          >
-            {item.label}
-          </Link>
-        </span>
-      ))}
+    <Select disabled={disabled} value={selected < 0 ? "" : String(selected)}
+      onValueChange={id => {
+        const option = options[Number(id)];
+        if (!disabled && id && option) onChange(option.value);
+      }}>
+      <SelectTrigger aria-label={label} className="h-10 min-w-0 gap-2 text-left [&>span]:truncate [&>svg]:shrink-0">
+        <SelectValue placeholder={label ?? options[0]?.label} />
+      </SelectTrigger>
+      <SelectContent className="max-w-[calc(100vw-2rem)]">
+        {options.map((o, i) => (
+          <SelectItem key={o.value} value={String(i)} className="whitespace-normal [overflow-wrap:anywhere]">{o.label}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+/** Keep real links in the compact navigation so router links, keyboard
+ *  navigation and opening a page in a new tab all keep working. */
+function PageMenu({ items, active, label }: { items: NavItem[]; active: string | null; label?: string }) {
+  const Link = useContext(LinkContext);
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const ref = useClickOutside(open, () => setOpen(false));
+  const current = items.find(item => item.to === active);
+  return (
+    <div ref={ref} className="relative min-w-0"
+      onKeyDown={event => {
+        if (event.key === "Escape" && open) { setOpen(false); trigger.current?.focus(); }
+      }}
+      onBlur={event => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
+      <button ref={trigger} type="button" aria-expanded={open} aria-label={label && current ? label + ", " + current.label : label}
+        onClick={() => setOpen(v => !v)}
+        className="flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-800 px-3 text-left text-sm text-slate-100">
+        <span className="truncate">{current?.label ?? label ?? items[0]?.label}</span>
+        <ChevronDown size={16} className={cn("shrink-0 text-slate-400 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <nav className="absolute inset-x-0 top-full z-50 mt-1 max-h-[50vh] overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-1 shadow-xl"
+          onClick={event => { if ((event.target as Element).closest("a")) setOpen(false); }}>
+          {items.map(item => (
+            <Link key={item.to} to={item.to} className={cn(
+              "block rounded-lg px-3 py-2.5 text-sm [overflow-wrap:anywhere] hover:bg-slate-800 focus:bg-slate-800",
+              item.to === active ? "bg-violet-400/15 font-medium text-violet-200" : "text-slate-300",
+            )}>{item.label}</Link>
+          ))}
+        </nav>
+      )}
+    </div>
+  );
+}
+
+type StripProps<T extends string> = {
+  options: readonly ChoiceOption<T>[];
+  value: T | null;
+  variant: "pills" | "tabs";
+  disabled?: boolean;
+  compact: ReactNode;
+  render: (option: ChoiceOption<T>, props: { className: string; onMouseEnter: () => void }) => ReactNode;
+};
+
+// Measure the intrinsic width of the same row even in compact mode. Hiding
+// it with display:none would make the switch oscillate on every resize.
+function ChoiceStrip<T extends string>({ options, value, variant, disabled, compact, render }: StripProps<T>) {
+  const frame = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  const refs = useRef(new Map<string, HTMLElement>());
+  const collapsed = useTooWide(frame, row);
+  const { rect, measure } = useIndicator(refs, value, options.length);
+  const [hover, setHover] = useState<string | null>(null);
+  const ghost = !collapsed && !disabled && hover !== null && hover !== value ? measure(hover) : null;
+  const tabs = variant === "tabs";
+  return (
+    <div className={cn("min-w-0 max-w-full", !tabs && "w-fit overflow-hidden")}>
+      {collapsed && compact}
+      <div ref={frame} aria-hidden={collapsed || undefined}
+        className={cn("max-w-full overflow-hidden", collapsed ? "invisible h-0" : tabs && "border-b border-slate-800/70")}>
+        <div ref={row} onMouseLeave={() => setHover(null)}
+          className={cn("relative flex w-max gap-1", !tabs && "rounded-full border border-slate-700 bg-slate-800/60 p-1")}>
+          <div className={cn("pointer-events-none absolute z-0 transition-all duration-200 ease-out",
+            tabs ? "inset-y-0 my-0.5 rounded-lg bg-slate-800/70" : "inset-y-1 rounded-full bg-white/10")}
+            style={{ left: ghost?.left ?? rect?.left, width: ghost?.width ?? rect?.width, opacity: ghost ? 1 : 0 }} />
+          <div className={cn("pointer-events-none absolute z-0 transition-all duration-300 ease-out",
+            tabs ? "bottom-0 h-0.5 rounded-full bg-violet-400" : "inset-y-1 rounded-full bg-white")}
+            style={rect ?? { opacity: 0 }} />
+          {options.map(o => (
+            <span key={o.value} className="relative z-10 flex flex-none"
+              ref={el => { if (el) refs.current.set(o.value, el); else refs.current.delete(o.value); }}>
+              {render(o, {
+                className: cn("whitespace-nowrap text-sm font-medium transition-colors focus-visible:outline-offset-[-2px]",
+                  tabs ? "px-3 pb-2.5 pt-1.5" : "rounded-full px-3.5 py-1.5 duration-300",
+                  value === o.value ? (tabs ? "text-slate-100" : "text-slate-950") : "text-slate-400 hover:text-slate-200 disabled:opacity-50"),
+                onMouseEnter: () => setHover(o.value),
+              })}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Button choices for local state. Link navigation uses PageTabs instead. */
+export function Segmented<T extends string>({ options, value, onChange, disabled, label, variant = "pills" }: {
+  options: readonly ChoiceOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  disabled?: boolean;
+  label?: string;
+  variant?: "pills" | "tabs";
+}) {
+  return (
+    <ChoiceStrip options={options} value={value} variant={variant} disabled={disabled}
+      compact={<Choice options={options} value={value} label={label} disabled={disabled} onChange={onChange} />}
+      render={(o, props) => (
+        <button {...props} type="button" aria-pressed={o.value === value} disabled={disabled}
+          onClick={() => onChange(o.value)}>{o.label}</button>
+      )} />
+  );
+}
+
+/** The longest matching path wins when one tab is a parent of another. */
+export function PageTabs({ items, pathname, label }: { items: NavItem[]; pathname: string; label?: string }) {
+  const Link = useContext(LinkContext);
+  const active = items.filter(i => isActivePath(pathname, i.to)).sort((a, b) => b.to.length - a.to.length)[0]?.to ?? null;
+  return (
+    <div className="mt-4">
+      <ChoiceStrip options={items.map(i => ({ value: i.to, label: i.label }))} value={active} variant="tabs"
+        compact={<PageMenu key={pathname} items={items} active={active} label={label} />}
+        render={(item, props) => <Link to={item.value} {...props}>{item.label}</Link>} />
     </div>
   );
 }
@@ -445,7 +537,7 @@ export function AppShell({
         <main className="px-4 pb-12 pt-8 sm:px-6">
           <div className="mx-auto w-full max-w-7xl">
             <AreaNav areas={areas} active={activeArea} pathname={pathname} menuLabel={menuLabel} countLabel={countLabel} />
-            {activeArea && activeArea.items.length > 1 && <PageTabs items={activeArea.items} pathname={pathname} />}
+            {activeArea && activeArea.items.length > 1 && <PageTabs items={activeArea.items} pathname={pathname} label={activeArea.area} />}
             {(title || titleRight) && (
               <div className="mt-8 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
                 <h1 className="font-display text-2xl font-bold tracking-tight">{title}</h1>

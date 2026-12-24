@@ -17,7 +17,10 @@ React pieces:
 
 - `AppShell`: the whole frame (bar on top, areas as pills, pages of the area as tabs, title, page). Parts on their own:
   `TopBar`, `Brand`, `AreaNav`, `PageTabs`, `ProfileMenu`, `StatusPill`, `StatusDot`.
-- `ListTable`: search, sort by clicking a header, paging, CSV export, rows stack when the table is wider than its space.
+- `PageTabs` and the page links in `AppShell` open a menu when the links no longer fit. The compact view keeps the host router's links.
+- `Segmented` takes `options` (value and label), `value`, `onChange`, an optional accessible `label` and `disabled`. Use `variant="tabs"` for underlined buttons. Both styles switch to a dropdown when the row outgrows its container. Use `Choice` for a permanent dropdown.
+- `ListTable` includes search, sorting, paging and CSV export. Overflowing tables stack automatically. Pass `cards={{ below: 900, columns: 2 }}` to show compact cards below 900 pixels of available width. The first column is the heading. Unlabelled action columns stay at the bottom.
+- Give flex and grid parents `min-w-0` so they can shrink to the available space.
   Texts come from `labels` (`LIST_TABLE_EN`, `LIST_TABLE_DE`).
 - `CardRows`, `Masonry`, `Wide`: cards side by side. In `CardRows` two cards in a row share one height and keep
   their place, and a card left alone at the end spans the row (pages where things are set). In `Masonry` cards of
